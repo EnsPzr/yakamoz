@@ -10,29 +10,34 @@ mod autostart;
 mod backend;
 mod i18n;
 mod icon;
+mod keys;
 mod logo;
 mod menu;
+mod osd;
 mod popup;
 mod text;
 mod ui;
 mod worker;
 
 use std::{
-    sync::{Arc, mpsc::Sender},
+    sync::{Arc, Mutex, mpsc::Sender},
     time::{Duration, Instant},
 };
 
 use tao::{
     event::{Event, StartCause},
-    event_loop::{ControlFlow, EventLoopBuilder, EventLoopWindowTarget},
+    event_loop::{ControlFlow, EventLoopBuilder, EventLoopProxy, EventLoopWindowTarget},
+    monitor::MonitorHandle,
 };
 use tray_icon::{
     Icon, MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, TrayIconEvent, menu::MenuEvent,
 };
 
 use crate::{
+    keys::{KeyPress, Keys},
     menu::{Action, TrayMenu},
-    popup::{Anchor, Popup},
+    osd::Osd,
+    popup::{Anchor, PanelEvent, Popup},
     worker::{Command, Snapshot},
 };
 
@@ -64,6 +69,103 @@ enum UserEvent {
     Menu(MenuEvent),
     Tray(TrayIconEvent),
     Displays(Snapshot),
+    Key(KeyPress),
+}
+
+/// Forwards brightness key presses into the event loop (the platform hooks need a
+/// `Send + Sync` callback).
+fn key_handler(proxy: EventLoopProxy<UserEvent>) -> impl Fn(KeyPress) + Send + Sync + 'static {
+    let proxy = Mutex::new(proxy);
+    move |press| {
+        if let Ok(p) = proxy.lock() {
+            let _ = p.send_event(UserEvent::Key(press));
+        }
+    }
+}
+
+/// How the keyboard row / menu item should look for a key-handling status.
+fn keys_row(status: keys::Status) -> Option<keys::Status> {
+    (status != keys::Status::Unavailable).then_some(status)
+}
+
+/// The display a brightness key should act on, and the monitor to show the indicator on.
+fn key_target<T>(
+    target: &EventLoopWindowTarget<T>,
+    press: &KeyPress,
+    displays: &[(String, String, bool)],
+) -> Option<(String, Option<MonitorHandle>)> {
+    let monitors: Vec<MonitorHandle> = target.available_monitors().collect();
+
+    // macOS resolves the display from the event itself.
+    #[cfg(target_os = "macos")]
+    if let Some(id) = &press.display {
+        use tao::platform::macos::MonitorHandleExtMacOS;
+        let monitor = monitors
+            .iter()
+            .find(|m| format!("cg:{}", m.native_id()) == *id)
+            .cloned();
+        return Some((id.clone(), monitor));
+    }
+    #[cfg(not(target_os = "macos"))]
+    let _ = press;
+
+    // Otherwise: the monitor under the mouse pointer.
+    let pos = target.cursor_position().ok();
+    let monitor = pos.and_then(|p| {
+        monitors
+            .iter()
+            .find(|m| {
+                let (o, s) = (m.position(), m.size());
+                p.x >= f64::from(o.x)
+                    && p.x < f64::from(o.x) + f64::from(s.width)
+                    && p.y >= f64::from(o.y)
+                    && p.y < f64::from(o.y) + f64::from(s.height)
+            })
+            .cloned()
+    });
+
+    let id = monitor.as_ref().and_then(|m| match_display(m, displays));
+    let id = id.or_else(|| (displays.len() == 1).then(|| displays[0].0.clone()))?;
+    Some((id, monitor))
+}
+
+/// Maps an OS monitor to one of our displays.
+#[allow(unused_variables)]
+fn match_display(m: &MonitorHandle, displays: &[(String, String, bool)]) -> Option<String> {
+    #[cfg(target_os = "windows")]
+    {
+        // Ours: `win:\\.\DISPLAY1\Monitor0`; the OS monitor: `\\.\DISPLAY1`.
+        use tao::platform::windows::MonitorHandleExtWindows;
+        let name = m.native_id();
+        let exact = format!("win:{name}");
+        let prefix = format!("win:{name}\\");
+        return displays
+            .iter()
+            .find(|(id, ..)| *id == exact || id.starts_with(&prefix))
+            .map(|(id, ..)| id.clone());
+    }
+    #[cfg(target_os = "linux")]
+    {
+        // No shared id between GDK monitors and backlight / i2c devices: match the model
+        // name, and treat laptop connectors (eDP, LVDS, DSI) as the built-in panel.
+        let name = m.name().unwrap_or_default().to_lowercase();
+        if let Some((id, ..)) = displays.iter().find(|(_, n, builtin)| {
+            !builtin
+                && !n.is_empty()
+                && !name.is_empty()
+                && (name.contains(&n.to_lowercase()) || n.to_lowercase().contains(&name))
+        }) {
+            return Some(id.clone());
+        }
+        let internal = ["edp", "lvds", "dsi"].iter().any(|c| name.contains(c));
+        let externals = displays.iter().filter(|d| !d.2).count();
+        return displays
+            .iter()
+            .find(|d| d.2 && (internal || externals == 0))
+            .map(|(id, ..)| id.clone());
+    }
+    #[cfg(target_os = "macos")]
+    None
 }
 
 fn main() {
@@ -82,6 +184,16 @@ fn main() {
         Some("--help" | "-h") => return print_help(),
         #[cfg(feature = "preview")]
         Some("--preview") => return preview(&args[1..]),
+        #[cfg(feature = "preview")]
+        Some("--preview-osd") => {
+            let out = args.get(1).map_or("yakamoz-osd.png", String::as_str);
+            let t = i18n::find(args.get(2).map_or("tr", String::as_str));
+            let value = args.get(3).and_then(|v| v.parse().ok()).unwrap_or(65);
+            let mut pm = tiny_skia::Pixmap::new(400, 400).expect("pixmap");
+            osd::draw(&mut pm, &text::Fonts::load(), t, value, 2.0);
+            pm.save_png(out).expect("write png");
+            return println!("wrote {out}");
+        }
         #[cfg(feature = "preview")]
         Some("--export-icons") => {
             let dir = args.get(1).map_or("assets/icons", String::as_str);
@@ -134,6 +246,9 @@ fn run_tray() {
     let mut monitors: MonitorSignature = Vec::new();
     let mut next_poll = Instant::now() + MONITOR_POLL;
     let mut pending_rescans: Vec<Instant> = Vec::new();
+    let mut osd: Option<Osd> = None;
+    let mut keys: Option<Keys> = None;
+    let key_proxy = event_loop.create_proxy();
 
     event_loop.run(move |event, target, control_flow| {
         if matches!(*control_flow, ControlFlow::ExitWithCode(_)) {
@@ -155,9 +270,29 @@ fn run_tray() {
             pending_rescans.retain(|t| *t > now);
             let _ = worker.send(Command::Rescan);
         }
+        // macOS: start handling the brightness keys as soon as the permission is granted.
+        #[cfg(target_os = "macos")]
+        if keys
+            .as_ref()
+            .is_some_and(|k| k.status == keys::Status::NeedsPermission)
+            && keys::is_trusted()
+        {
+            let k = Keys::start(key_handler(key_proxy.clone()));
+            if let Some(p) = &mut panel {
+                p.set_keys_status(keys_row(k.status));
+            }
+            if let Some(m) = &menu {
+                m.set_keys_status(Some(k.status));
+            }
+            keys = Some(k);
+        }
+        if let Some(o) = &mut osd {
+            o.tick(now);
+        }
         let wake = pending_rescans
             .iter()
             .copied()
+            .chain(osd.as_ref().and_then(Osd::deadline))
             .fold(next_poll, Instant::min);
         *control_flow = ControlFlow::WaitUntil(wake);
 
@@ -178,6 +313,46 @@ fn run_tray() {
                 match Popup::new(target, ui::Ui::new(t)) {
                     Ok(p) => panel = Some(p),
                     Err(e) => log::error!("could not create the brightness panel: {e:#}"),
+                }
+                match Osd::new(target, t) {
+                    Ok(o) => osd = Some(o),
+                    Err(e) => log::error!("could not create the brightness indicator: {e:#}"),
+                }
+                let k = Keys::start(key_handler(key_proxy.clone()));
+                if let Some(p) = &mut panel {
+                    p.set_keys_status(keys_row(k.status));
+                }
+                if let Some(m) = &menu {
+                    m.set_keys_status(Some(k.status));
+                }
+                keys = Some(k);
+            }
+
+            // A brightness key (macOS) or shortcut (Windows, Linux): change the display under
+            // the pointer and show the indicator in the middle of it.
+            Event::UserEvent(UserEvent::Key(press)) => {
+                if let Some(p) = &mut panel {
+                    let displays = p.ui.displays();
+                    match key_target(target, &press, &displays) {
+                        Some((id, monitor)) => {
+                            log::debug!(
+                                "brightness key → {id} (indicator on {:?})",
+                                monitor.as_ref().and_then(MonitorHandle::name)
+                            );
+                            if let Some((cmd, value)) = p.ui.step(&id, press.delta) {
+                                if let Some(cmd) = cmd {
+                                    let _ = worker.send(cmd);
+                                }
+                                if let Some(o) = &mut osd {
+                                    o.show(monitor.as_ref(), value);
+                                }
+                                p.refresh();
+                            }
+                        }
+                        None => {
+                            log::info!("brightness key: no controllable display under the pointer")
+                        }
+                    }
                 }
             }
 
@@ -212,16 +387,23 @@ fn run_tray() {
             Event::WindowEvent {
                 window_id, event, ..
             } => {
-                if let Some(p) = panel.as_mut().filter(|p| p.id() == window_id)
-                    && let Some(cmd) = p.handle(&event)
-                {
-                    let _ = worker.send(cmd);
+                if let Some(p) = panel.as_mut().filter(|p| p.id() == window_id) {
+                    match p.handle(&event) {
+                        Some(PanelEvent::Command(cmd)) => {
+                            let _ = worker.send(cmd);
+                        }
+                        Some(PanelEvent::AllowKeys) => request_keys_permission(),
+                        None => {}
+                    }
                 }
             }
 
             Event::RedrawRequested(window_id) => {
                 if let Some(p) = panel.as_mut().filter(|p| p.id() == window_id) {
                     p.redraw();
+                }
+                if let Some(o) = osd.as_mut().filter(|o| o.id() == window_id) {
+                    o.redraw();
                 }
             }
 
@@ -234,6 +416,7 @@ fn run_tray() {
                         let _ = worker.send(Command::Refresh);
                     }
                 }
+                Some(Action::BrightnessKeys) => request_keys_permission(),
                 Some(Action::Refresh) => {
                     let _ = worker.send(Command::Rescan);
                 }
@@ -258,6 +441,13 @@ fn run_tray() {
             _ => {}
         }
     });
+}
+
+/// macOS: show the system prompt for the Accessibility permission the brightness keys need.
+/// The event loop notices when it is granted and starts handling the keys.
+fn request_keys_permission() {
+    #[cfg(target_os = "macos")]
+    keys::request_permission();
 }
 
 fn build_tray(t: &i18n::Strings, menu: &TrayMenu) -> tray_icon::Result<TrayIcon> {
@@ -345,6 +535,12 @@ fn preview(args: &[String]) {
     if n > 0 {
         ui.set_snapshot(&snap);
     }
+    // 5th argument: keyboard row state — "on" (default), "permission" or "off".
+    ui.set_keys_status(match args.get(4).map(String::as_str) {
+        Some("off") => None,
+        Some("permission") => Some(keys::Status::NeedsPermission),
+        _ => Some(keys::Status::Active),
+    });
     ui.preview_hover();
     let (w, h) = (
         (ui::WIDTH * scale).round() as u32,

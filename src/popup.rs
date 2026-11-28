@@ -27,6 +27,14 @@ const GAP: f64 = 6.0;
 /// focus away) must not reopen it.
 const REOPEN_GUARD: Duration = Duration::from_millis(300);
 
+/// What the panel asks the app to do.
+pub enum PanelEvent {
+    /// A brightness change for the display worker.
+    Command(Command),
+    /// The user clicked "allow" on the keyboard row (macOS Accessibility permission).
+    AllowKeys,
+}
+
 /// Where the tray icon is on screen (physical pixels), when the platform tells us.
 #[derive(Clone, Copy, Debug)]
 pub struct Anchor {
@@ -126,6 +134,20 @@ impl Popup {
         }
     }
 
+    /// Re-renders after a change made outside the panel (e.g. a brightness key).
+    pub fn refresh(&self) {
+        if self.visible {
+            self.window.request_redraw();
+        }
+    }
+
+    pub fn set_keys_status(&mut self, status: Option<crate::keys::Status>) {
+        if self.ui.set_keys_status(status) && self.visible {
+            self.place();
+        }
+        self.refresh();
+    }
+
     pub fn set_snapshot(&mut self, snap: &Snapshot) {
         let resized = self.ui.set_snapshot(snap);
         if resized && self.visible {
@@ -191,7 +213,7 @@ impl Popup {
 
     /// Handles an event for the panel window. Returns a command for the display worker if
     /// the user changed a brightness.
-    pub fn handle(&mut self, event: &WindowEvent) -> Option<Command> {
+    pub fn handle(&mut self, event: &WindowEvent) -> Option<PanelEvent> {
         let scale = self.window.scale_factor() as f32;
         let cmd = match event {
             WindowEvent::Focused(false) => {
@@ -218,6 +240,10 @@ impl Popup {
                 button: MouseButton::Left,
                 ..
             } => match state {
+                ElementState::Pressed if self.ui.over_keys_permission() => {
+                    self.window.request_redraw();
+                    return Some(PanelEvent::AllowKeys);
+                }
                 ElementState::Pressed => self.ui.press(),
                 ElementState::Released => {
                     self.ui.release();
@@ -241,7 +267,7 @@ impl Popup {
             _ => return None,
         };
         self.window.request_redraw();
-        cmd
+        cmd.map(PanelEvent::Command)
     }
 
     pub fn redraw(&mut self) {

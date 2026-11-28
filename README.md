@@ -33,6 +33,9 @@ slider or just scroll over it; one more slider sets all of them at once.
 - **See before you click** — hovering a slider shows the exact percentage under the
   pointer; while dragging, the bubble rides on the knob.
 - **All at once** — the *All displays* slider sets every screen together.
+- **Brightness keys follow your mouse** — press the keyboard brightness keys and the
+  display under the pointer changes, with an indicator (icon + percentage) in its middle.
+  See [Keyboard](#keyboard).
 - **Right-click for settings** — start at login, refresh, quit.
 - **Native on each OS** — no Electron, no web view; a small single binary.
 - **Hot-plug aware** — plug in or remove a monitor and its slider appears or disappears
@@ -43,6 +46,18 @@ slider or just scroll over it; one more slider sets all of them at once.
 - **35 languages** — follows your OS language, see [Languages](#languages).
 - **Made in Türkiye** 🇹🇷 — the panel's footer carries the Turkish flag, in every language.
 - **Private by design** — see below.
+
+## Keyboard
+
+| Platform | Keys | Notes |
+|---|---|---|
+| **macOS** | the brightness keys (☼ / ☼) · Shift+Option for 1 % steps | Yakamoz takes over the keys from macOS. Needs the **Accessibility** permission once: the panel and the menu offer *Click to allow*. |
+| **Windows** | **Ctrl+Alt+PageUp / PageDown** | Laptop brightness keys are handled by firmware and never reach apps, so a shortcut is used. |
+| **Linux** | **Ctrl+Alt+PageUp / PageDown** | Works on X11 sessions. Wayland doesn't let apps register global shortcuts. |
+
+The display under the mouse pointer changes by 5 % per press, and an indicator with the
+Yakamoz icon and the new percentage appears in the middle of that display. The panel
+shows the keys too (*Brightness keys* row).
 
 ## Privacy
 
@@ -57,6 +72,7 @@ The only things Yakamoz touches on your machine:
 |---|---|
 | Your displays (DDC/CI, OS backlight API) | to read and set brightness |
 | A login item (LaunchAgent / `Run` registry key / XDG autostart file) | only if you enable *Start at login* |
+| macOS Accessibility permission | only to catch the brightness keys; every other key and event passes through untouched and nothing is recorded |
 | Your browser | only when you click *Source code* in the menu |
 
 No config files, no logs written to disk.

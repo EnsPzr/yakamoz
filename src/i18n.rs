@@ -33,6 +33,9 @@ pub struct Strings {
     pub start_at_login: &'static str,
     pub source_code: &'static str,
     pub quit: &'static str,
+    pub brightness_keys: &'static str,
+    pub keys_hint: &'static str,
+    pub keys_permission: &'static str,
     percent: Percent,
 }
 
@@ -46,7 +49,7 @@ impl Strings {
     }
 
     #[cfg(test)]
-    fn all(&self) -> [&'static str; 12] {
+    fn all(&self) -> [&'static str; 15] {
         [
             self.name,
             self.tooltip,
@@ -60,17 +63,21 @@ impl Strings {
             self.start_at_login,
             self.source_code,
             self.quit,
+            self.brightness_keys,
+            self.keys_hint,
+            self.keys_permission,
         ]
     }
 }
 
 /// `t`: tooltip, all displays, built-in display, unavailable, no displays found,
-/// searching, brightness panel, refresh, start at login, source code, quit.
+/// searching, brightness panel, refresh, start at login, source code, quit,
+/// brightness keys, keys hint ("adjusts the display under the pointer"), permission prompt.
 const fn lang(
     code: &'static str,
     name: &'static str,
     percent: Percent,
-    t: [&'static str; 11],
+    t: [&'static str; 14],
 ) -> Strings {
     Strings {
         code,
@@ -86,6 +93,9 @@ const fn lang(
         start_at_login: t[8],
         source_code: t[9],
         quit: t[10],
+        brightness_keys: t[11],
+        keys_hint: t[12],
+        keys_permission: t[13],
         percent,
     }
 }
@@ -110,6 +120,9 @@ pub static LANGUAGES: &[Strings] = &[
             "Start at login",
             "Source code (GitHub)",
             "Quit",
+            "Brightness keys",
+            "Adjusts the display under the pointer",
+            "Click to allow (Accessibility)",
         ],
     ),
     lang(
@@ -128,6 +141,9 @@ pub static LANGUAGES: &[Strings] = &[
             "Oturum açılışında başlat",
             "Kaynak kodu (GitHub)",
             "Çıkış",
+            "Parlaklık tuşları",
+            "İmlecin olduğu ekranı ayarlar",
+            "İzin vermek için tıkla (Erişilebilirlik)",
         ],
     ),
     lang(
@@ -146,6 +162,9 @@ pub static LANGUAGES: &[Strings] = &[
             "Girişdə başlat",
             "Mənbə kodu (GitHub)",
             "Çıxış",
+            "Parlaqlıq düymələri",
+            "Kursorun olduğu ekranı tənzimləyir",
+            "İcazə vermək üçün klikləyin",
         ],
     ),
     lang(
@@ -164,6 +183,9 @@ pub static LANGUAGES: &[Strings] = &[
             "Beim Anmelden starten",
             "Quellcode (GitHub)",
             "Beenden",
+            "Helligkeitstasten",
+            "Regeln den Bildschirm unter dem Zeiger",
+            "Zum Erlauben klicken (Bedienungshilfen)",
         ],
     ),
     lang(
@@ -182,6 +204,9 @@ pub static LANGUAGES: &[Strings] = &[
             "Lancer à l’ouverture de session",
             "Code source (GitHub)",
             "Quitter",
+            "Touches de luminosité",
+            "Règlent l’écran sous le pointeur",
+            "Cliquez pour autoriser (Accessibilité)",
         ],
     ),
     lang(
@@ -200,6 +225,9 @@ pub static LANGUAGES: &[Strings] = &[
             "Abrir al iniciar sesión",
             "Código fuente (GitHub)",
             "Salir",
+            "Teclas de brillo",
+            "Ajustan la pantalla bajo el puntero",
+            "Haz clic para permitir (Accesibilidad)",
         ],
     ),
     lang(
@@ -218,6 +246,9 @@ pub static LANGUAGES: &[Strings] = &[
             "Abrir ao iniciar sessão",
             "Código-fonte (GitHub)",
             "Sair",
+            "Teclas de brilho",
+            "Ajustam a tela sob o ponteiro",
+            "Clique para permitir (Acessibilidade)",
         ],
     ),
     lang(
@@ -236,6 +267,9 @@ pub static LANGUAGES: &[Strings] = &[
             "Avvia all’accesso",
             "Codice sorgente (GitHub)",
             "Esci",
+            "Tasti luminosità",
+            "Regolano lo schermo sotto il puntatore",
+            "Fai clic per consentire (Accessibilità)",
         ],
     ),
     lang(
@@ -254,6 +288,9 @@ pub static LANGUAGES: &[Strings] = &[
             "Obre en iniciar la sessió",
             "Codi font (GitHub)",
             "Surt",
+            "Tecles de brillantor",
+            "Ajusten la pantalla sota el punter",
+            "Feu clic per permetre (Accessibilitat)",
         ],
     ),
     lang(
@@ -272,6 +309,9 @@ pub static LANGUAGES: &[Strings] = &[
             "Pornește la autentificare",
             "Cod sursă (GitHub)",
             "Ieșire",
+            "Tastele de luminozitate",
+            "Reglează ecranul de sub cursor",
+            "Clic pentru a permite (Accesibilitate)",
         ],
     ),
     lang(
@@ -290,6 +330,9 @@ pub static LANGUAGES: &[Strings] = &[
             "Starten bij inloggen",
             "Broncode (GitHub)",
             "Afsluiten",
+            "Helderheidstoetsen",
+            "Regelen het scherm onder de aanwijzer",
+            "Klik om toe te staan (Toegankelijkheid)",
         ],
     ),
     lang(
@@ -308,6 +351,9 @@ pub static LANGUAGES: &[Strings] = &[
             "Starta vid inloggning",
             "Källkod (GitHub)",
             "Avsluta",
+            "Ljusstyrkeknappar",
+            "Justerar skärmen under pekaren",
+            "Klicka för att tillåta (Hjälpmedel)",
         ],
     ),
     lang(
@@ -326,6 +372,9 @@ pub static LANGUAGES: &[Strings] = &[
             "Start ved login",
             "Kildekode (GitHub)",
             "Afslut",
+            "Lysstyrketaster",
+            "Justerer skærmen under markøren",
+            "Klik for at tillade (Tilgængelighed)",
         ],
     ),
     lang(
@@ -344,6 +393,9 @@ pub static LANGUAGES: &[Strings] = &[
             "Start ved pålogging",
             "Kildekode (GitHub)",
             "Avslutt",
+            "Lysstyrketaster",
+            "Justerer skjermen under pekeren",
+            "Klikk for å tillate (Tilgjengelighet)",
         ],
     ),
     lang(
@@ -362,6 +414,9 @@ pub static LANGUAGES: &[Strings] = &[
             "Käynnistä kirjautuessa",
             "Lähdekoodi (GitHub)",
             "Lopeta",
+            "Kirkkausnäppäimet",
+            "Säätävät osoittimen alla olevaa näyttöä",
+            "Salli napsauttamalla (Käyttöapu)",
         ],
     ),
     lang(
@@ -380,6 +435,9 @@ pub static LANGUAGES: &[Strings] = &[
             "Käivita sisselogimisel",
             "Lähtekood (GitHub)",
             "Välju",
+            "Heledusklahvid",
+            "Reguleerivad kursori all olevat ekraani",
+            "Klõpsa lubamiseks (Hõlbustus)",
         ],
     ),
     lang(
@@ -398,6 +456,9 @@ pub static LANGUAGES: &[Strings] = &[
             "Palaist pēc pieteikšanās",
             "Pirmkods (GitHub)",
             "Iziet",
+            "Spilgtuma taustiņi",
+            "Regulē ekrānu zem rādītāja",
+            "Noklikšķiniet, lai atļautu",
         ],
     ),
     lang(
@@ -416,6 +477,9 @@ pub static LANGUAGES: &[Strings] = &[
             "Paleisti prisijungus",
             "Šaltinio kodas (GitHub)",
             "Išeiti",
+            "Ryškumo klavišai",
+            "Reguliuoja ekraną po žymekliu",
+            "Spustelėkite, kad leistumėte",
         ],
     ),
     lang(
@@ -434,6 +498,9 @@ pub static LANGUAGES: &[Strings] = &[
             "Uruchamiaj przy logowaniu",
             "Kod źródłowy (GitHub)",
             "Zakończ",
+            "Klawisze jasności",
+            "Regulują ekran pod kursorem",
+            "Kliknij, aby zezwolić (Dostępność)",
         ],
     ),
     lang(
@@ -452,6 +519,9 @@ pub static LANGUAGES: &[Strings] = &[
             "Spouštět po přihlášení",
             "Zdrojový kód (GitHub)",
             "Ukončit",
+            "Klávesy jasu",
+            "Nastavují displej pod ukazatelem",
+            "Klikněte pro povolení (Zpřístupnění)",
         ],
     ),
     lang(
@@ -470,6 +540,9 @@ pub static LANGUAGES: &[Strings] = &[
             "Spúšťať po prihlásení",
             "Zdrojový kód (GitHub)",
             "Ukončiť",
+            "Klávesy jasu",
+            "Nastavujú displej pod ukazovateľom",
+            "Kliknutím povolíte (Prístupnosť)",
         ],
     ),
     lang(
@@ -488,6 +561,9 @@ pub static LANGUAGES: &[Strings] = &[
             "Indítás bejelentkezéskor",
             "Forráskód (GitHub)",
             "Kilépés",
+            "Fényerőgombok",
+            "A mutató alatti kijelzőt állítják",
+            "Kattintson az engedélyezéshez",
         ],
     ),
     lang(
@@ -506,6 +582,9 @@ pub static LANGUAGES: &[Strings] = &[
             "Zaženi ob prijavi",
             "Izvorna koda (GitHub)",
             "Izhod",
+            "Tipke za svetlost",
+            "Nastavijo zaslon pod kazalcem",
+            "Kliknite za dovoljenje (Dostopnost)",
         ],
     ),
     lang(
@@ -524,6 +603,9 @@ pub static LANGUAGES: &[Strings] = &[
             "Pokreni pri prijavi",
             "Izvorni kod (GitHub)",
             "Izlaz",
+            "Tipke za svjetlinu",
+            "Podešavaju zaslon ispod pokazivača",
+            "Kliknite za dopuštenje (Pristupačnost)",
         ],
     ),
     lang(
@@ -542,6 +624,9 @@ pub static LANGUAGES: &[Strings] = &[
             "Pokreni pri prijavljivanju",
             "Izvorni kod (GitHub)",
             "Izađi",
+            "Tasteri za osvetljenost",
+            "Podešavaju ekran ispod pokazivača",
+            "Kliknite za dozvolu (Pristupačnost)",
         ],
     ),
     lang(
@@ -560,6 +645,9 @@ pub static LANGUAGES: &[Strings] = &[
             "Покрени при пријављивању",
             "Изворни код (GitHub)",
             "Изађи",
+            "Тастери за осветљеност",
+            "Подешавају екран испод показивача",
+            "Кликните за дозволу (Приступачност)",
         ],
     ),
     lang(
@@ -578,6 +666,9 @@ pub static LANGUAGES: &[Strings] = &[
             "Стартирай при влизане",
             "Изходен код (GitHub)",
             "Изход",
+            "Клавиши за яркост",
+            "Регулират екрана под показалеца",
+            "Щракнете, за да разрешите",
         ],
     ),
     lang(
@@ -596,6 +687,9 @@ pub static LANGUAGES: &[Strings] = &[
             "Запускать при входе",
             "Исходный код (GitHub)",
             "Выход",
+            "Клавиши яркости",
+            "Меняют яркость экрана под курсором",
+            "Нажмите, чтобы разрешить доступ",
         ],
     ),
     lang(
@@ -614,6 +708,9 @@ pub static LANGUAGES: &[Strings] = &[
             "Запускати під час входу",
             "Вихідний код (GitHub)",
             "Вийти",
+            "Клавіші яскравості",
+            "Змінюють яскравість екрана під курсором",
+            "Натисніть, щоб дозволити доступ",
         ],
     ),
     lang(
@@ -632,6 +729,9 @@ pub static LANGUAGES: &[Strings] = &[
             "Кіргенде іске қосу",
             "Бастапқы код (GitHub)",
             "Шығу",
+            "Жарықтық пернелері",
+            "Меңзер тұрған экранды реттейді",
+            "Рұқсат беру үшін басыңыз",
         ],
     ),
     lang(
@@ -650,6 +750,9 @@ pub static LANGUAGES: &[Strings] = &[
             "Kirishda ishga tushirish",
             "Manba kodi (GitHub)",
             "Chiqish",
+            "Yorqinlik tugmalari",
+            "Kursor turgan ekranni sozlaydi",
+            "Ruxsat berish uchun bosing",
         ],
     ),
     lang(
@@ -668,6 +771,9 @@ pub static LANGUAGES: &[Strings] = &[
             "Εκκίνηση κατά τη σύνδεση",
             "Πηγαίος κώδικας (GitHub)",
             "Έξοδος",
+            "Πλήκτρα φωτεινότητας",
+            "Ρυθμίζουν την οθόνη κάτω από τον δείκτη",
+            "Κάντε κλικ για να επιτρέψετε",
         ],
     ),
     lang(
@@ -686,6 +792,9 @@ pub static LANGUAGES: &[Strings] = &[
             "Buka saat masuk",
             "Kode sumber (GitHub)",
             "Keluar",
+            "Tombol kecerahan",
+            "Mengatur layar di bawah penunjuk",
+            "Klik untuk mengizinkan (Aksesibilitas)",
         ],
     ),
     lang(
@@ -704,6 +813,9 @@ pub static LANGUAGES: &[Strings] = &[
             "Buka semasa log masuk",
             "Kod sumber (GitHub)",
             "Keluar",
+            "Kekunci kecerahan",
+            "Melaraskan skrin di bawah penuding",
+            "Klik untuk membenarkan (Kebolehcapaian)",
         ],
     ),
     lang(
@@ -722,6 +834,9 @@ pub static LANGUAGES: &[Strings] = &[
             "Mở khi đăng nhập",
             "Mã nguồn (GitHub)",
             "Thoát",
+            "Phím độ sáng",
+            "Điều chỉnh màn hình dưới con trỏ",
+            "Nhấp để cho phép (Trợ năng)",
         ],
     ),
 ];

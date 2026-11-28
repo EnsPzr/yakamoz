@@ -38,6 +38,8 @@ const SEP_H: f32 = 10.0;
 const BOTTOM: f32 = 10.0;
 /// Footer with the Turkish flag. It has no text, so it looks the same in every language.
 const FOOTER_H: f32 = 38.0;
+/// The "Brightness keys" row above the footer.
+const KEYS_H: f32 = 56.0;
 const FLAG_H: f32 = 16.0;
 /// Slider centre, relative to the top of its row.
 const TRACK_Y: f32 = 42.0;
@@ -69,6 +71,8 @@ mod palette {
     pub const GOLD: Color = rgb(0xF6, 0xD8, 0x7A);
     pub const SEA: Color = rgb(0x5B, 0xB8, 0xE8);
     pub const KNOB: Color = rgb(0xFF, 0xFF, 0xFF);
+    pub const CAP: Color = rgb(0x1C, 0x22, 0x31);
+    pub const CAP_EDGE: Color = rgb(0x3A, 0x44, 0x5A);
     pub const FLAG_RED: Color = rgb(0xE3, 0x0A, 0x17);
 }
 
@@ -77,6 +81,12 @@ enum Kind {
     All,
     /// A display, by its stable id.
     Display(String),
+}
+
+/// A keycap in the keyboard row.
+enum Cap {
+    Sun { big: bool },
+    Text(&'static str),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -103,6 +113,8 @@ pub struct Ui {
     cursor: Option<(f32, f32)>,
     drag: Option<usize>,
     wheel_acc: f32,
+    /// Keyboard brightness control; `None` hides its row (not available on this system).
+    keys: Option<crate::keys::Status>,
 }
 
 impl Ui {
@@ -115,6 +127,7 @@ impl Ui {
             cursor: None,
             drag: None,
             wheel_acc: 0.0,
+            keys: None,
         }
     }
 
@@ -130,11 +143,15 @@ impl Ui {
     }
 
     /// Logical height of the panel for the current content.
-    fn content_bottom(&self) -> f32 {
+    fn rows_bottom(&self) -> f32 {
         if self.rows.is_empty() {
             return HEADER_H + ROW_H + BOTTOM;
         }
         self.row_top(self.rows.len() - 1) + ROW_H + BOTTOM
+    }
+
+    fn content_bottom(&self) -> f32 {
+        self.rows_bottom() + if self.keys.is_some() { KEYS_H } else { 0.0 }
     }
 
     pub fn height(&self) -> f32 {
@@ -280,6 +297,47 @@ impl Ui {
         self.drag = None;
     }
 
+    /// Shows the keyboard row in the given state (`None` hides it). Returns `true` if the
+    /// panel height changed.
+    pub fn set_keys_status(&mut self, status: Option<crate::keys::Status>) -> bool {
+        let had = self.keys.is_some();
+        self.keys = status;
+        had != self.keys.is_some()
+    }
+
+    /// Whether the pointer is on the keyboard row while it asks for permission (macOS):
+    /// a click there should open the system's permission prompt.
+    pub fn over_keys_permission(&self) -> bool {
+        let Some((_, y)) = self.cursor else {
+            return false;
+        };
+        let top = self.rows_bottom();
+        self.keys == Some(crate::keys::Status::NeedsPermission) && y >= top && y < top + KEYS_H
+    }
+
+    /// The controllable displays: `(id, name, is_built_in)`.
+    pub fn displays(&self) -> Vec<(String, String, bool)> {
+        self.rows
+            .iter()
+            .filter_map(|r| match &r.kind {
+                Kind::Display(id) => Some((id.clone(), r.name.clone(), r.glyph == Glyph::Laptop)),
+                Kind::All => None,
+            })
+            .collect()
+    }
+
+    /// A brightness key press for display `id`: returns the command for the worker (if the
+    /// value changes) and the new value to show, or `None` if the display isn't readable.
+    pub fn step(&mut self, id: &str, delta: i8) -> Option<(Option<Command>, u8)> {
+        let i = self
+            .rows
+            .iter()
+            .position(|r| matches!(&r.kind, Kind::Display(d) if d == id))?;
+        let current = self.rows[i].value?;
+        let v = (i16::from(current) + i16::from(delta)).clamp(0, 100) as u8;
+        Some((self.set_value(i, v), v))
+    }
+
     pub fn is_dragging(&self) -> bool {
         self.drag.is_some()
     }
@@ -352,6 +410,7 @@ impl Ui {
             );
         }
 
+        self.draw_keys_row(pm, scale);
         self.draw_footer(pm, tf);
 
         if self.rows.is_empty() {
@@ -391,6 +450,104 @@ impl Ui {
         if let Some((i, x, v)) = self.tooltip() {
             self.draw_tooltip(pm, scale, i, x, v);
         }
+    }
+
+    /// "Brightness keys" with the keys drawn as keycaps, and what they do.
+    fn draw_keys_row(&self, pm: &mut Pixmap, scale: f32) {
+        let Some(status) = self.keys else { return };
+        let tf = Transform::from_scale(scale, scale);
+        let top = self.rows_bottom();
+        line(pm, tf, PAD, top, WIDTH - PAD, top, palette::SEP, 1.0);
+
+        // Keycaps, right-aligned on the first line.
+        let caps: &[Cap] = if cfg!(target_os = "macos") {
+            &[Cap::Sun { big: false }, Cap::Sun { big: true }]
+        } else {
+            &[
+                Cap::Text("Ctrl"),
+                Cap::Text("Alt"),
+                Cap::Text("PgUp"),
+                Cap::Text("PgDn"),
+            ]
+        };
+        let cap_px = 10.5;
+        let widths: Vec<f32> = caps
+            .iter()
+            .map(|c| match c {
+                Cap::Sun { .. } => 26.0,
+                Cap::Text(s) => {
+                    self.fonts.measure(Weight::SemiBold, s, cap_px * scale) / scale + 12.0
+                }
+            })
+            .collect();
+        let gap = 4.0;
+        let total: f32 = widths.iter().sum::<f32>() + gap * (caps.len() as f32 - 1.0);
+        let (cap_y, cap_h) = (top + 10.0, 20.0);
+        let mut x = WIDTH - PAD - total;
+        let caps_x = x;
+        for (cap, w) in caps.iter().zip(&widths) {
+            if let Some(p) = rounded_rect(x, cap_y, *w, cap_h, 4.0) {
+                pm.fill_path(&p, &solid(palette::CAP), FillRule::Winding, tf, None);
+                pm.stroke_path(&p, &solid(palette::CAP_EDGE), &stroke(1.0), tf, None);
+            }
+            match cap {
+                Cap::Sun { big } => {
+                    let k = if *big { 0.78 } else { 0.52 };
+                    let t2 = tf
+                        .pre_translate(x + w / 2.0, cap_y + cap_h / 2.0)
+                        .pre_scale(k, k);
+                    draw_glyph(pm, t2, Glyph::All, -9.25, -8.25, palette::TEXT);
+                }
+                Cap::Text(s) => {
+                    let tw = self.fonts.measure(Weight::SemiBold, s, cap_px * scale);
+                    self.fonts.draw(
+                        pm,
+                        Weight::SemiBold,
+                        s,
+                        cap_px * scale,
+                        (x + w / 2.0) * scale - tw / 2.0,
+                        (cap_y + 14.0) * scale,
+                        palette::TEXT,
+                    );
+                }
+            }
+            x += w + gap;
+        }
+
+        // Label (left, first line) and what the keys do (second line).
+        let px = 12.5 * scale;
+        let label = self.fonts.ellipsize(
+            Weight::Medium,
+            self.t.brightness_keys,
+            px,
+            (caps_x - PAD - 8.0) * scale,
+        );
+        self.fonts.draw(
+            pm,
+            Weight::Medium,
+            &label,
+            px,
+            PAD * scale,
+            (top + 25.0) * scale,
+            palette::TEXT,
+        );
+        let (hint, color) = match status {
+            crate::keys::Status::NeedsPermission => (self.t.keys_permission, palette::GOLD),
+            _ => (self.t.keys_hint, palette::MUTED),
+        };
+        let px = 11.5 * scale;
+        let hint = self
+            .fonts
+            .ellipsize(Weight::Medium, hint, px, (WIDTH - 2.0 * PAD) * scale);
+        self.fonts.draw(
+            pm,
+            Weight::Medium,
+            &hint,
+            px,
+            PAD * scale,
+            (top + 45.0) * scale,
+            color,
+        );
     }
 
     fn draw_footer(&self, pm: &mut Pixmap, tf: Transform) {

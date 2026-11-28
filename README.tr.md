@@ -33,6 +33,9 @@ En üstteki slider bütün ekranları birden ayarlar.
 - **Tıklamadan önce gör**: slider'ın üstüne gelince imlecin olduğu noktanın yüzdesi bir
   balonda görünür. Sürüklerken balon tutamacın üstünde durur.
 - **Hepsi birden**: *Tüm ekranlar* slider'ı bütün ekranları birlikte ayarlar.
+- **Parlaklık tuşları fareyi takip eder**: klavyedeki parlaklık tuşlarına bastığında
+  imlecin olduğu ekran değişir ve o ekranın ortasında bir gösterge (ikon + yüzde) belirir.
+  Bkz. [Klavye](#klavye).
 - **Ayarlar sağ tıkta**: oturum açılışında başlat, yenile, çıkış.
 - **Her işletim sisteminde yerel**: Electron yok, web view yok, küçük tek bir dosya.
 - **Tak-çıkar algılama**: bir monitör takıp çıkardığında slider'ı birkaç saniye içinde
@@ -44,6 +47,18 @@ En üstteki slider bütün ekranları birden ayarlar.
 - **Türkiye'de yapıldı** 🇹🇷: panelin alt kısmında hangi dilde olursa olsun Türk bayrağı
   bulunur.
 - **Gizlilik odaklı**: aşağıya bak.
+
+## Klavye
+
+| Platform | Tuşlar | Not |
+|---|---|---|
+| **macOS** | parlaklık tuşları (☼ / ☼) · %1'lik adımlar için Shift+Option | Yakamoz tuşları macOS'tan devralır. Bir kez **Erişilebilirlik** izni gerekir; panel ve menü *İzin vermek için tıkla* seçeneği sunar. |
+| **Windows** | **Ctrl+Alt+PageUp / PageDown** | Laptoplarda parlaklık tuşlarını donanım işler ve tuş olayı uygulamalara ulaşmaz, bu yüzden kısayol kullanılır. |
+| **Linux** | **Ctrl+Alt+PageUp / PageDown** | X11 oturumlarında çalışır. Wayland, uygulamaların global kısayol tanımlamasına izin vermez. |
+
+Her basışta imlecin olduğu ekranın parlaklığı %5 değişir ve o ekranın ortasında Yakamoz
+ikonu ile yeni yüzdeyi gösteren bir gösterge belirir. Tuşlar paneldeki *Parlaklık
+tuşları* satırında da görünür.
 
 ## Gizlilik
 
@@ -58,6 +73,7 @@ Yakamoz'un bilgisayarında dokunduğu şeyler sadece şunlar:
 |---|---|
 | Ekranların (DDC/CI, işletim sisteminin parlaklık API'si) | parlaklığı okumak ve ayarlamak için |
 | Oturum açılış kaydı (LaunchAgent / `Run` kayıt defteri anahtarı / XDG autostart) | sadece *Oturum açılışında başlat* açıksa |
+| macOS Erişilebilirlik izni | sadece parlaklık tuşlarını yakalamak için; diğer bütün tuşlar ve olaylar dokunulmadan geçer, hiçbir şey kaydedilmez |
 | Tarayıcın | sadece menüde *Kaynak kodu*'na tıkladığında |
 
 Ayar dosyası yok, diske log yazılmıyor.
