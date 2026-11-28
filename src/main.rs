@@ -1,0 +1,370 @@
+// Release builds on Windows are GUI apps: no console window behind the tray icon.
+#![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
+
+//! Yakamoz — control the brightness of every monitor from the system tray.
+//!
+//! Privacy: Yakamoz has no network code and collects nothing. It only talks to your
+//! displays (DDC/CI, the OS backlight API) and, if you enable it, writes a login item.
+
+mod autostart;
+mod backend;
+mod i18n;
+mod icon;
+mod logo;
+mod menu;
+mod popup;
+mod text;
+mod ui;
+mod worker;
+
+use std::{
+    sync::{Arc, mpsc::Sender},
+    time::{Duration, Instant},
+};
+
+use tao::{
+    event::{Event, StartCause},
+    event_loop::{ControlFlow, EventLoopBuilder, EventLoopWindowTarget},
+};
+use tray_icon::{
+    Icon, MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, TrayIconEvent, menu::MenuEvent,
+};
+
+use crate::{
+    menu::{Action, TrayMenu},
+    popup::{Anchor, Popup},
+    worker::{Command, Snapshot},
+};
+
+pub const REPO_URL: &str = "https://github.com/EnsPzr/yakamoz";
+
+/// How often to ask the OS which monitors are connected. This is a cheap, local query that
+/// never touches the monitors themselves.
+const MONITOR_POLL: Duration = Duration::from_secs(2);
+/// After a monitor is plugged in, it can take a moment before it answers DDC/CI, so the
+/// displays are re-scanned twice.
+const RESCAN_DELAYS: [Duration; 2] = [Duration::from_millis(1500), Duration::from_secs(5)];
+
+/// What the OS reports about connected monitors; any change triggers a re-scan.
+type MonitorSignature = Vec<(Option<String>, i32, i32, u32, u32)>;
+
+fn monitor_signature<T>(target: &EventLoopWindowTarget<T>) -> MonitorSignature {
+    let mut sig: MonitorSignature = target
+        .available_monitors()
+        .map(|m| {
+            let (p, s) = (m.position(), m.size());
+            (m.name(), p.x, p.y, s.width, s.height)
+        })
+        .collect();
+    sig.sort();
+    sig
+}
+
+enum UserEvent {
+    Menu(MenuEvent),
+    Tray(TrayIconEvent),
+    Displays(Snapshot),
+}
+
+fn main() {
+    env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("warn")).init();
+
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    match args.first().map(String::as_str) {
+        Some("--list" | "-l") => return cli_list(),
+        Some("--languages") => {
+            for l in i18n::LANGUAGES {
+                println!("{:<8} {}", l.code, l.name);
+            }
+            return;
+        }
+        Some("--version" | "-V") => return println!("yakamoz {}", env!("CARGO_PKG_VERSION")),
+        Some("--help" | "-h") => return print_help(),
+        #[cfg(feature = "preview")]
+        Some("--preview") => return preview(&args[1..]),
+        #[cfg(feature = "preview")]
+        Some("--export-icons") => {
+            let dir = args.get(1).map_or("assets/icons", String::as_str);
+            if let Err(e) = logo::export_icons(std::path::Path::new(dir)) {
+                eprintln!("export failed: {e:#}");
+                std::process::exit(1);
+            }
+            return println!("icons written to {dir}");
+        }
+        Some(other) => {
+            eprintln!("unknown argument: {other}\n");
+            print_help();
+            std::process::exit(2);
+        }
+        None => {}
+    }
+
+    run_tray();
+}
+
+fn run_tray() {
+    let t = i18n::strings();
+
+    #[allow(unused_mut)]
+    let mut event_loop = EventLoopBuilder::<UserEvent>::with_user_event().build();
+
+    // Menu-bar only: no Dock icon, no app switcher entry.
+    #[cfg(target_os = "macos")]
+    {
+        use tao::platform::macos::{ActivationPolicy, EventLoopExtMacOS};
+        event_loop.set_activation_policy(ActivationPolicy::Accessory);
+    }
+
+    let proxy = event_loop.create_proxy();
+    MenuEvent::set_event_handler(Some(Arc::new(move |e| {
+        let _ = proxy.send_event(UserEvent::Menu(e));
+    })));
+    let proxy = event_loop.create_proxy();
+    TrayIconEvent::set_event_handler(Some(move |e| {
+        let _ = proxy.send_event(UserEvent::Tray(e));
+    }));
+    let proxy = event_loop.create_proxy();
+    let worker: Sender<Command> = worker::spawn(move |snap| {
+        let _ = proxy.send_event(UserEvent::Displays(snap));
+    });
+
+    let mut tray: Option<TrayIcon> = None;
+    let mut menu: Option<TrayMenu> = None;
+    let mut panel: Option<Popup> = None;
+    let mut monitors: MonitorSignature = Vec::new();
+    let mut next_poll = Instant::now() + MONITOR_POLL;
+    let mut pending_rescans: Vec<Instant> = Vec::new();
+
+    event_loop.run(move |event, target, control_flow| {
+        if matches!(*control_flow, ControlFlow::ExitWithCode(_)) {
+            return; // quitting: don't overwrite the exit request
+        }
+
+        // Watch for monitors being connected or disconnected.
+        let now = Instant::now();
+        if now >= next_poll {
+            next_poll = now + MONITOR_POLL;
+            let sig = monitor_signature(target);
+            if sig != monitors {
+                log::info!("monitor configuration changed; re-scanning displays");
+                monitors = sig;
+                pending_rescans = RESCAN_DELAYS.iter().map(|d| now + *d).collect();
+            }
+        }
+        if pending_rescans.iter().any(|t| *t <= now) {
+            pending_rescans.retain(|t| *t > now);
+            let _ = worker.send(Command::Rescan);
+        }
+        let wake = pending_rescans
+            .iter()
+            .copied()
+            .fold(next_poll, Instant::min);
+        *control_flow = ControlFlow::WaitUntil(wake);
+
+        match event {
+            // Tray icon and panel are created once the loop runs (macOS requirement).
+            Event::NewEvents(StartCause::Init) => {
+                monitors = monitor_signature(target);
+                let m = TrayMenu::build(t, autostart::is_enabled());
+                match build_tray(t, &m) {
+                    Ok(icon) => tray = Some(icon),
+                    Err(e) => {
+                        log::error!("could not create the tray icon: {e}");
+                        *control_flow = ControlFlow::Exit;
+                        return;
+                    }
+                }
+                menu = Some(m);
+                match Popup::new(target, ui::Ui::new(t)) {
+                    Ok(p) => panel = Some(p),
+                    Err(e) => log::error!("could not create the brightness panel: {e:#}"),
+                }
+            }
+
+            Event::UserEvent(UserEvent::Displays(snap)) => {
+                if let Some(p) = &mut panel {
+                    p.set_snapshot(&snap);
+                }
+            }
+
+            // Left click: open / close the panel. Right click shows the menu (handled by
+            // the OS). Opening also re-reads brightness, so changes made with a monitor's
+            // own buttons show up; the worker rate-limits this.
+            Event::UserEvent(UserEvent::Tray(TrayIconEvent::Click {
+                button: MouseButton::Left,
+                button_state: MouseButtonState::Up,
+                rect,
+                ..
+            })) => {
+                if let Some(p) = &mut panel {
+                    let anchor = Anchor {
+                        x: rect.position.x,
+                        y: rect.position.y,
+                        w: f64::from(rect.size.width),
+                        h: f64::from(rect.size.height),
+                    };
+                    if p.toggle(Some(anchor)) {
+                        let _ = worker.send(Command::Refresh);
+                    }
+                }
+            }
+
+            Event::WindowEvent {
+                window_id, event, ..
+            } => {
+                if let Some(p) = panel.as_mut().filter(|p| p.id() == window_id)
+                    && let Some(cmd) = p.handle(&event)
+                {
+                    let _ = worker.send(cmd);
+                }
+            }
+
+            Event::RedrawRequested(window_id) => {
+                if let Some(p) = panel.as_mut().filter(|p| p.id() == window_id) {
+                    p.redraw();
+                }
+            }
+
+            Event::UserEvent(UserEvent::Menu(e)) => match Action::parse(&e.id) {
+                Some(Action::OpenPanel) => {
+                    if let Some(p) = &mut panel
+                        && !p.is_visible()
+                    {
+                        p.show(None);
+                        let _ = worker.send(Command::Refresh);
+                    }
+                }
+                Some(Action::Refresh) => {
+                    let _ = worker.send(Command::Rescan);
+                }
+                Some(Action::ToggleAutostart) => {
+                    let want = !autostart::is_enabled();
+                    if let Err(e) = autostart::set(want) {
+                        log::error!("could not change start-at-login: {e:#}");
+                    }
+                    if let Some(m) = &menu {
+                        m.set_autostart_checked(autostart::is_enabled());
+                    }
+                }
+                Some(Action::OpenSource) => open_url(REPO_URL),
+                Some(Action::Quit) => {
+                    panel.take();
+                    tray.take();
+                    *control_flow = ControlFlow::Exit;
+                }
+                None => {}
+            },
+
+            _ => {}
+        }
+    });
+}
+
+fn build_tray(t: &i18n::Strings, menu: &TrayMenu) -> tray_icon::Result<TrayIcon> {
+    // macOS menu bar icons are monochrome "template" images that adapt to light/dark mode.
+    let template = cfg!(target_os = "macos");
+    let size = 64;
+    let icon = Icon::from_rgba(icon::rgba(size, template), size, size).expect("valid icon");
+    let builder = if template {
+        TrayIconBuilder::new().with_icon_templated(icon)
+    } else {
+        TrayIconBuilder::new().with_icon(icon)
+    };
+    builder
+        .with_tooltip(t.tooltip)
+        .with_menu(Box::new(menu.menu.clone()))
+        // Left click opens the panel; the menu is on right click.
+        .with_menu_on_left_click(false)
+        .build()
+}
+
+/// Opens a URL in the default browser. Only ever called from an explicit menu click.
+fn open_url(url: &str) {
+    #[cfg(target_os = "macos")]
+    let result = std::process::Command::new("open").arg(url).spawn();
+    #[cfg(target_os = "windows")]
+    let result = std::process::Command::new("explorer").arg(url).spawn();
+    #[cfg(target_os = "linux")]
+    let result = std::process::Command::new("xdg-open").arg(url).spawn();
+
+    if let Err(e) = result {
+        log::warn!("could not open {url}: {e}");
+    }
+}
+
+fn cli_list() {
+    let displays = backend::enumerate();
+    if displays.is_empty() {
+        println!("No controllable displays found.");
+        return;
+    }
+    for (i, mut d) in displays.into_iter().enumerate() {
+        let name = match d.label() {
+            backend::Label::BuiltIn => "Built-in display".to_owned(),
+            backend::Label::Named(n) => n,
+        };
+        match d.get() {
+            Ok(b) => println!("{i}: {name} — {b}%"),
+            Err(e) => println!("{i}: {name} — unavailable ({e:#})"),
+        }
+    }
+}
+
+/// Developer aid (`--features preview`): render the panel with sample data to a PNG.
+/// Usage: `yakamoz --preview out.png [tr|en] [scale] [displays]`
+#[cfg(feature = "preview")]
+fn preview(args: &[String]) {
+    use backend::Label;
+    use worker::DisplayState;
+
+    let out = args.first().map_or("yakamoz-preview.png", String::as_str);
+    let t = i18n::find(args.get(1).map_or("tr", String::as_str));
+    let scale: f32 = args.get(2).and_then(|s| s.parse().ok()).unwrap_or(2.0);
+    let n: usize = args.get(3).and_then(|s| s.parse().ok()).unwrap_or(2);
+
+    let samples = [
+        (Label::BuiltIn, Some(62)),
+        (Label::Named("DELL U2720Q".into()), Some(45)),
+        (
+            Label::Named("LG UltraFine 5K Super Long Model Name".into()),
+            None,
+        ),
+    ];
+    let snap: Snapshot = samples
+        .into_iter()
+        .cycle()
+        .take(n)
+        .enumerate()
+        .map(|(i, (label, brightness))| DisplayState {
+            id: format!("preview-{i}"),
+            label,
+            brightness,
+        })
+        .collect();
+    let mut ui = ui::Ui::new(t);
+    if n > 0 {
+        ui.set_snapshot(&snap);
+    }
+    ui.preview_hover();
+    let (w, h) = (
+        (ui::WIDTH * scale).round() as u32,
+        (ui.height() * scale).round() as u32,
+    );
+    let mut pm = tiny_skia::Pixmap::new(w, h).expect("pixmap");
+    ui.draw(&mut pm, scale);
+    pm.save_png(out).expect("write png");
+    println!("wrote {out} ({w}×{h})");
+}
+
+fn print_help() {
+    println!(
+        "yakamoz {} — control the brightness of every monitor from the system tray\n\n\
+         USAGE:\n    yakamoz            start the tray app\n    \
+         yakamoz --list     print detected displays and their brightness\n    \
+         yakamoz --languages  list the UI languages (pick one with YAKAMOZ_LANG=<code>)\n    \
+         yakamoz --version  print the version\n\n\
+         Left-click the tray icon for the brightness panel (drag or scroll the sliders),\n\
+         right-click it for settings. Set RUST_LOG=info for diagnostic output.",
+        env!("CARGO_PKG_VERSION")
+    );
+}

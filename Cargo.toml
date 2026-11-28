@@ -1,0 +1,57 @@
+[package]
+name = "yakamoz"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.92"
+description = "A tiny, private tray app to control the brightness of every monitor — macOS, Windows and Linux."
+license = "MIT"
+repository = "https://github.com/EnsPzr/yakamoz"
+readme = "README.md"
+build = "build.rs"
+exclude = ["assets/screenshot*.png", ".github/"]
+keywords = ["brightness", "monitor", "ddc", "tray", "display"]
+categories = ["gui", "hardware-support"]
+
+[dependencies]
+anyhow = "1"
+auto-launch = "0.6"
+env_logger = { version = "0.11", default-features = false, features = ["auto-color", "humantime"] }
+fontdue = "0.9"
+log = "0.4"
+softbuffer = "0.4"
+sys-locale = "0.3"
+tao = "0.38"
+tiny-skia = { version = "0.12", default-features = false, features = ["std", "simd"] }
+tray-icon = "0.27"
+
+# DDC/CI over I²C for external monitors (Linux + macOS).
+[target.'cfg(any(target_os = "linux", target_os = "macos"))'.dependencies]
+ddc = "0.2"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+ddc-hi = { version = "0.4", default-features = false, features = ["ddc-i2c"] }
+brightness = { version = "0.8", default-features = false }
+
+[target.'cfg(target_os = "windows")'.dependencies]
+# Handles both laptop panels (IOCTL) and external monitors (DDC/CI via the Monitor Configuration API).
+brightness = { version = "0.8", default-features = false }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+ddc-macos = "0.2"
+core-graphics = "0.24"
+libloading = "0.9"
+
+# Embeds the app icon in the Windows .exe (see build.rs).
+[target.'cfg(windows)'.build-dependencies]
+winresource = "0.1"
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
+opt-level = "s"
+panic = "abort"
+
+[features]
+# Developer aid: `cargo run --features preview -- --preview out.png [tr|en] [scale] [displays]`
+preview = ["tiny-skia/png-format"]

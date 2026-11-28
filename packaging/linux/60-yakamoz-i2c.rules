@@ -1,0 +1,8 @@
+# Lets members of the "i2c" group talk DDC/CI to external monitors without root.
+# Install:
+#   sudo cp 60-yakamoz-i2c.rules /etc/udev/rules.d/
+#   sudo groupadd --system i2c 2>/dev/null; sudo usermod -aG i2c "$USER"
+#   echo i2c-dev | sudo tee /etc/modules-load.d/i2c-dev.conf
+#   sudo modprobe i2c-dev && sudo udevadm trigger
+# then log out and back in.
+KERNEL=="i2c-[0-9]*", GROUP="i2c", MODE="0660"

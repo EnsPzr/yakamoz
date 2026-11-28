@@ -1,0 +1,109 @@
+name: Release
+
+# Runs ONLY when a version tag is pushed (or when started by hand from the Actions tab).
+# Pushing commits to main never triggers it. To release:
+#   1. bump `version` in Cargo.toml and commit
+#   2. git tag v0.1.0 && git push origin v0.1.0
+# It first runs every check (checks.yml), then builds:
+#   - macOS:   yakamoz-<version>-macos-universal.dmg   (Apple Silicon + Intel)
+#   - Windows: yakamoz-<version>-windows-x64.exe       (icon embedded)
+#   - Linux:   yakamoz-<version>-linux-x64              (plain executable)
+#              yakamoz-<version>-linux-x64.tar.gz       (executable + .desktop, icon, udev rule)
+# Tag pushes attach them to a GitHub release; manual runs keep them as workflow artifacts.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  checks:
+    uses: ./.github/workflows/checks.yml
+
+  build:
+    needs: checks
+    name: ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: macOS (Universal DMG)
+            os: macos-latest
+            kind: macos
+          - name: Windows x64 (EXE)
+            os: windows-latest
+            kind: windows
+            target: x86_64-pc-windows-msvc
+          - name: Linux x64
+            # Oldest supported runner → the binary runs on older glibc versions too.
+            os: ubuntu-22.04
+            kind: linux
+            target: x86_64-unknown-linux-gnu
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.kind == 'macos' && 'aarch64-apple-darwin,x86_64-apple-darwin' || matrix.target }}
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Version
+        id: v
+        shell: bash
+        run: echo "version=$(sed -n 's/^version = \"\(.*\)\"/\1/p' Cargo.toml | head -1)" >> "$GITHUB_OUTPUT"
+
+      - name: Build macOS .app and .dmg
+        if: matrix.kind == 'macos'
+        run: ./scripts/package-macos.sh universal
+
+      - name: Build Windows .exe
+        if: matrix.kind == 'windows'
+        shell: bash
+        run: |
+          cargo build --locked --release --target ${{ matrix.target }}
+          mkdir -p dist
+          cp target/${{ matrix.target }}/release/yakamoz.exe "dist/yakamoz-${{ steps.v.outputs.version }}-windows-x64.exe"
+
+      - name: Build Linux executable
+        if: matrix.kind == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgtk-3-dev libayatana-appindicator3-dev libxdo-dev
+          cargo build --locked --release --target ${{ matrix.target }}
+          NAME=yakamoz-${{ steps.v.outputs.version }}-linux-x64
+          BIN=target/${{ matrix.target }}/release/yakamoz
+          # The bundle: executable + desktop entry, icons and the i2c udev rule.
+          mkdir -p "pkg/$NAME" dist
+          install -m755 "$BIN" "pkg/$NAME/yakamoz"
+          cp packaging/linux/yakamoz.desktop packaging/linux/60-yakamoz-i2c.rules README.md LICENSE "pkg/$NAME/"
+          cp assets/logo.svg "pkg/$NAME/yakamoz.svg"
+          cp assets/icons/yakamoz-256.png "pkg/$NAME/yakamoz.png"
+          tar -C pkg -czf "dist/$NAME.tar.gz" "$NAME"
+          # And the plain executable on its own.
+          install -m755 "$BIN" "dist/$NAME"
+
+      - name: Keep build outputs
+        uses: actions/upload-artifact@v4
+        with:
+          name: yakamoz-${{ matrix.kind }}
+          path: |
+            dist/*.dmg
+            dist/*.exe
+            dist/*.tar.gz
+            dist/yakamoz-*-linux-x64
+          if-no-files-found: error
+
+      - name: Attach to the GitHub release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/*.dmg
+            dist/*.exe
+            dist/*.tar.gz
+            dist/yakamoz-*-linux-x64

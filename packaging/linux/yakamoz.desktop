@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Yakamoz
+GenericName=Display Brightness
+GenericName[tr]=Ekran Parlaklığı
+Comment=Control the brightness of every monitor from the tray
+Comment[tr]=Tüm monitörlerin parlaklığını sistem tepsisinden ayarlayın
+Exec=yakamoz
+Icon=yakamoz
+Terminal=false
+Categories=Utility;Settings;HardwareSettings;
+Keywords=brightness;monitor;display;ddc;parlaklık;ekran;
