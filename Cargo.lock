@@ -3633,6 +3633,7 @@ dependencies = [
  "env_logger",
  "fontdue",
  "global-hotkey",
+ "gtk",
  "libloading 0.9.1",
  "log",
  "objc2",

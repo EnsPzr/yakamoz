@@ -129,42 +129,44 @@ fn key_target<T>(
     Some((id, monitor))
 }
 
-/// Maps an OS monitor to one of our displays.
-#[allow(unused_variables)]
+/// Maps an OS monitor to one of our displays (Windows: by device name).
+#[cfg(target_os = "windows")]
 fn match_display(m: &MonitorHandle, displays: &[(String, String, bool)]) -> Option<String> {
-    #[cfg(target_os = "windows")]
-    {
-        // Ours: `win:\\.\DISPLAY1\Monitor0`; the OS monitor: `\\.\DISPLAY1`.
-        use tao::platform::windows::MonitorHandleExtWindows;
-        let name = m.native_id();
-        let exact = format!("win:{name}");
-        let prefix = format!("win:{name}\\");
-        return displays
-            .iter()
-            .find(|(id, ..)| *id == exact || id.starts_with(&prefix))
-            .map(|(id, ..)| id.clone());
+    // Ours: `win:\\.\DISPLAY1\Monitor0`; the OS monitor: `\\.\DISPLAY1`.
+    use tao::platform::windows::MonitorHandleExtWindows;
+    let name = m.native_id();
+    let exact = format!("win:{name}");
+    let prefix = format!("win:{name}\\");
+    displays
+        .iter()
+        .find(|(id, ..)| *id == exact || id.starts_with(&prefix))
+        .map(|(id, ..)| id.clone())
+}
+
+/// Maps an OS monitor to one of our displays (Linux: by model name). GDK monitors and
+/// backlight / i2c devices share no id, so match the model name and treat laptop
+/// connectors (eDP, LVDS, DSI) as the built-in panel.
+#[cfg(target_os = "linux")]
+fn match_display(m: &MonitorHandle, displays: &[(String, String, bool)]) -> Option<String> {
+    let name = m.name().unwrap_or_default().to_lowercase();
+    let by_model = displays.iter().find(|(_, n, builtin)| {
+        let n = n.to_lowercase();
+        !builtin && !n.is_empty() && !name.is_empty() && (name.contains(&n) || n.contains(&name))
+    });
+    if let Some((id, ..)) = by_model {
+        return Some(id.clone());
     }
-    #[cfg(target_os = "linux")]
-    {
-        // No shared id between GDK monitors and backlight / i2c devices: match the model
-        // name, and treat laptop connectors (eDP, LVDS, DSI) as the built-in panel.
-        let name = m.name().unwrap_or_default().to_lowercase();
-        if let Some((id, ..)) = displays.iter().find(|(_, n, builtin)| {
-            !builtin
-                && !n.is_empty()
-                && !name.is_empty()
-                && (name.contains(&n.to_lowercase()) || n.to_lowercase().contains(&name))
-        }) {
-            return Some(id.clone());
-        }
-        let internal = ["edp", "lvds", "dsi"].iter().any(|c| name.contains(c));
-        let externals = displays.iter().filter(|d| !d.2).count();
-        return displays
-            .iter()
-            .find(|d| d.2 && (internal || externals == 0))
-            .map(|(id, ..)| id.clone());
-    }
-    #[cfg(target_os = "macos")]
+    let internal = ["edp", "lvds", "dsi"].iter().any(|c| name.contains(c));
+    let externals = displays.iter().filter(|d| !d.2).count();
+    displays
+        .iter()
+        .find(|d| d.2 && (internal || externals == 0))
+        .map(|(id, ..)| id.clone())
+}
+
+/// macOS resolves the display from the key event itself (see `key_target`).
+#[cfg(target_os = "macos")]
+fn match_display(_m: &MonitorHandle, _displays: &[(String, String, bool)]) -> Option<String> {
     None
 }
 
@@ -329,9 +331,12 @@ fn run_tray() {
             }
 
             // A brightness key (macOS) or shortcut (Windows, Linux): change the display under
-            // the pointer and show the indicator in the middle of it.
+            // the pointer and show the indicator near the bottom of it.
             Event::UserEvent(UserEvent::Key(press)) => {
-                if let Some(p) = &mut panel {
+                let active = keys
+                    .as_ref()
+                    .is_some_and(|k| k.status == keys::Status::Active);
+                if let Some(p) = panel.as_mut().filter(|_| active) {
                     let displays = p.ui.displays();
                     match key_target(target, &press, &displays) {
                         Some((id, monitor)) => {

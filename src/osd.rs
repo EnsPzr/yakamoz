@@ -1,8 +1,8 @@
-//! The on-screen indicator shown in the middle of a display when its brightness changes
+//! The on-screen indicator shown near the bottom of a display when its brightness changes
 //! from the keyboard: the app icon, the new percentage and a level bar.
 //!
-//! It never takes focus and lets mouse clicks pass through; it hides itself shortly after
-//! the last key press.
+//! It is slightly translucent, never takes focus and lets mouse clicks pass through; it
+//! hides itself shortly after the last key press.
 
 use std::{
     num::NonZeroU32,
@@ -28,6 +28,10 @@ use crate::{
 /// Logical size of the indicator (it is square).
 const SIZE: f64 = 200.0;
 const VISIBLE_FOR: Duration = Duration::from_millis(1400);
+/// Window opacity: slightly see-through, like the system's own indicators.
+const OPACITY: f64 = 0.88;
+/// Distance from the bottom of the screen, as a share of its height.
+const BOTTOM_MARGIN: f64 = 0.12;
 
 pub struct Osd {
     window: Rc<Window>,
@@ -66,6 +70,7 @@ impl Osd {
         };
         let window = Rc::new(builder.build(target)?);
         let _ = window.set_ignore_cursor_events(true);
+        set_opacity(&window, OPACITY);
         let context = Context::new(Rc::clone(&window)).map_err(|e| anyhow::anyhow!("{e}"))?;
         let surface =
             Surface::new(&context, Rc::clone(&window)).map_err(|e| anyhow::anyhow!("{e}"))?;
@@ -84,7 +89,7 @@ impl Osd {
         self.window.id()
     }
 
-    /// Shows `value` in the middle of `monitor` (or of the primary monitor).
+    /// Shows `value` centred near the bottom of `monitor` (or of the primary monitor).
     pub fn show(&mut self, monitor: Option<&MonitorHandle>, value: u8) {
         self.value = value;
         let monitor = monitor.cloned().or_else(|| self.window.primary_monitor());
@@ -93,7 +98,7 @@ impl Osd {
             let side = (SIZE * scale).round();
             let (p, s) = (m.position(), m.size());
             let x = f64::from(p.x) + (f64::from(s.width) - side) / 2.0;
-            let y = f64::from(p.y) + (f64::from(s.height) - side) / 2.0;
+            let y = f64::from(p.y) + f64::from(s.height) * (1.0 - BOTTOM_MARGIN) - side;
             self.window
                 .set_outer_position(PhysicalPosition::new(x.round(), y.round()));
             self.window
@@ -151,6 +156,50 @@ impl Osd {
                 (u32::from(px.red()) << 16) | (u32::from(px.green()) << 8) | u32::from(px.blue());
         }
         let _ = buf.present();
+    }
+}
+
+/// Makes the whole window translucent. tao has no API for this, so each platform's own.
+fn set_opacity(window: &Window, opacity: f64) {
+    #[cfg(target_os = "macos")]
+    {
+        use objc2::{msg_send, runtime::AnyObject};
+        use tao::platform::macos::WindowExtMacOS;
+        let ns_window = window.ns_window().cast::<AnyObject>();
+        if !ns_window.is_null() {
+            // SAFETY: `ns_window` is the live NSWindow behind `window`; this runs on the
+            // main thread, where the window was created.
+            unsafe {
+                let _: () = msg_send![ns_window, setAlphaValue: opacity];
+            }
+        }
+    }
+    #[cfg(target_os = "windows")]
+    {
+        use tao::platform::windows::WindowExtWindows;
+        #[link(name = "user32")]
+        unsafe extern "system" {
+            fn GetWindowLongW(hwnd: isize, index: i32) -> i32;
+            fn SetWindowLongW(hwnd: isize, index: i32, value: i32) -> i32;
+            fn SetLayeredWindowAttributes(hwnd: isize, key: u32, alpha: u8, flags: u32) -> i32;
+        }
+        const GWL_EXSTYLE: i32 = -20;
+        const WS_EX_LAYERED: i32 = 0x0008_0000;
+        const LWA_ALPHA: u32 = 0x2;
+        let hwnd = window.hwnd();
+        // SAFETY: plain Win32 calls on our own window handle.
+        unsafe {
+            let style = GetWindowLongW(hwnd, GWL_EXSTYLE);
+            SetWindowLongW(hwnd, GWL_EXSTYLE, style | WS_EX_LAYERED);
+            SetLayeredWindowAttributes(hwnd, 0, (opacity * 255.0).round() as u8, LWA_ALPHA);
+        }
+    }
+    #[cfg(target_os = "linux")]
+    {
+        use gtk::prelude::WidgetExt;
+        use tao::platform::unix::WindowExtUnix;
+        // Needs a compositing window manager; without one the window stays opaque.
+        window.gtk_window().set_opacity(opacity);
     }
 }
 

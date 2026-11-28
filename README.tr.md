@@ -34,7 +34,7 @@ En üstteki slider bütün ekranları birden ayarlar.
   balonda görünür. Sürüklerken balon tutamacın üstünde durur.
 - **Hepsi birden**: *Tüm ekranlar* slider'ı bütün ekranları birlikte ayarlar.
 - **Parlaklık tuşları fareyi takip eder**: klavyedeki parlaklık tuşlarına bastığında
-  imlecin olduğu ekran değişir ve o ekranın ortasında bir gösterge (ikon + yüzde) belirir.
+  imlecin olduğu ekran değişir ve o ekranın alt kısmında bir gösterge (ikon + yüzde) belirir.
   Bkz. [Klavye](#klavye).
 - **Ayarlar sağ tıkta**: oturum açılışında başlat, yenile, çıkış.
 - **Her işletim sisteminde yerel**: Electron yok, web view yok, küçük tek bir dosya.
@@ -56,8 +56,8 @@ En üstteki slider bütün ekranları birden ayarlar.
 | **Windows** | **Ctrl+Alt+PageUp / PageDown** | Laptoplarda parlaklık tuşlarını donanım işler ve tuş olayı uygulamalara ulaşmaz, bu yüzden kısayol kullanılır. |
 | **Linux** | **Ctrl+Alt+PageUp / PageDown** | X11 oturumlarında çalışır. Wayland, uygulamaların global kısayol tanımlamasına izin vermez. |
 
-Her basışta imlecin olduğu ekranın parlaklığı %5 değişir ve o ekranın ortasında Yakamoz
-ikonu ile yeni yüzdeyi gösteren bir gösterge belirir. Tuşlar paneldeki *Parlaklık
+Her basışta imlecin olduğu ekranın parlaklığı %5 değişir ve o ekranın alt kısmında Yakamoz
+ikonu ile yeni yüzdeyi gösteren hafif saydam bir gösterge belirir. Tuşlar paneldeki *Parlaklık
 tuşları* satırında da görünür.
 
 ## Gizlilik

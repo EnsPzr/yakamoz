@@ -23,6 +23,7 @@ mod shortcut;
 /// Brightness change per key press, in percent.
 pub const STEP: i8 = 5;
 /// With Shift+Option (macOS), like the system's fine-grained steps.
+#[cfg(target_os = "macos")]
 pub const FINE_STEP: i8 = 1;
 
 /// One brightness key press.
@@ -31,6 +32,7 @@ pub struct KeyPress {
     pub delta: i8,
     /// The display the platform already resolved from the pointer position (macOS);
     /// `None` means "the display under the mouse pointer", resolved by the caller.
+    #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
     pub display: Option<String>,
 }
 
@@ -39,6 +41,7 @@ pub enum Status {
     /// Keys are being handled.
     Active,
     /// macOS: waiting for the Accessibility permission.
+    #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
     NeedsPermission,
     /// Could not be set up (e.g. a Wayland session, or the shortcut is taken).
     Unavailable,

@@ -34,7 +34,7 @@ slider or just scroll over it; one more slider sets all of them at once.
   pointer; while dragging, the bubble rides on the knob.
 - **All at once** — the *All displays* slider sets every screen together.
 - **Brightness keys follow your mouse** — press the keyboard brightness keys and the
-  display under the pointer changes, with an indicator (icon + percentage) in its middle.
+  display under the pointer changes, with an indicator (icon + percentage) near its bottom.
   See [Keyboard](#keyboard).
 - **Right-click for settings** — start at login, refresh, quit.
 - **Native on each OS** — no Electron, no web view; a small single binary.
@@ -55,8 +55,8 @@ slider or just scroll over it; one more slider sets all of them at once.
 | **Windows** | **Ctrl+Alt+PageUp / PageDown** | Laptop brightness keys are handled by firmware and never reach apps, so a shortcut is used. |
 | **Linux** | **Ctrl+Alt+PageUp / PageDown** | Works on X11 sessions. Wayland doesn't let apps register global shortcuts. |
 
-The display under the mouse pointer changes by 5 % per press, and an indicator with the
-Yakamoz icon and the new percentage appears in the middle of that display. The panel
+The display under the mouse pointer changes by 5 % per press, and a slightly translucent
+indicator with the Yakamoz icon and the new percentage appears near the bottom of that display. The panel
 shows the keys too (*Brightness keys* row).
 
 ## Privacy
