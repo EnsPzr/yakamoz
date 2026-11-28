@@ -460,11 +460,11 @@ fn build_tray(t: &i18n::Strings, menu: &TrayMenu) -> tray_icon::Result<TrayIcon>
     let template = cfg!(target_os = "macos");
     let size = 64;
     let icon = Icon::from_rgba(icon::rgba(size, template), size, size).expect("valid icon");
-    let builder = if template {
-        TrayIconBuilder::new().with_icon_templated(icon)
-    } else {
-        TrayIconBuilder::new().with_icon(icon)
-    };
+    // `with_icon_templated` only exists on macOS.
+    #[cfg(target_os = "macos")]
+    let builder = TrayIconBuilder::new().with_icon_templated(icon);
+    #[cfg(not(target_os = "macos"))]
+    let builder = TrayIconBuilder::new().with_icon(icon);
     builder
         .with_tooltip(t.tooltip)
         .with_menu(Box::new(menu.menu.clone()))

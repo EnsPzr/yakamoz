@@ -36,6 +36,7 @@ gtk = "0.19"
 [target.'cfg(target_os = "windows")'.dependencies]
 # Handles both laptop panels (IOCTL) and external monitors (DDC/CI via the Monitor Configuration API).
 brightness = { version = "0.8", default-features = false }
+windows = { version = "0.61", default-features = false, features = ["Win32_Devices_Display", "Win32_Foundation"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 ddc-macos = "0.2"

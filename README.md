@@ -169,7 +169,7 @@ cargo build --release
 Linux build dependencies (Debian/Ubuntu):
 
 ```sh
-sudo apt install libgtk-3-dev libayatana-appindicator3-dev libxdo-dev
+sudo apt install libgtk-3-dev libayatana-appindicator3-dev libxdo-dev libudev-dev
 ```
 
 ### Command line

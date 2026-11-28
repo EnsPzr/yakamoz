@@ -173,7 +173,7 @@ cargo build --release
 Linux derleme bağımlılıkları (Debian/Ubuntu):
 
 ```sh
-sudo apt install libgtk-3-dev libayatana-appindicator3-dev libxdo-dev
+sudo apt install libgtk-3-dev libayatana-appindicator3-dev libxdo-dev libudev-dev
 ```
 
 ### Komut satırı
