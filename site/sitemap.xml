@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+  <url>
+    <loc>https://yakamoz.enespazar.com/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://yakamoz.enespazar.com/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://yakamoz.enespazar.com/tr/"/>
+  </url>
+  <url>
+    <loc>https://yakamoz.enespazar.com/tr/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://yakamoz.enespazar.com/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://yakamoz.enespazar.com/tr/"/>
+  </url>
+</urlset>

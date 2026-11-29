@@ -1,0 +1,21 @@
+# Cloudflare Workers config for the Yakamoz website (https://yakamoz.enespazar.com).
+# The site is plain static files in ./site, served by Workers Static Assets (no Worker script).
+#
+#   npx wrangler dev      # preview locally at http://localhost:8787
+#   npx wrangler deploy   # publish
+#
+# The Rust app does not use this file; it only exists for the website.
+
+name = "yakamoz"
+compatibility_date = "2026-11-01"
+
+[assets]
+directory = "./site"
+html_handling = "auto-trailing-slash"
+not_found_handling = "404-page"
+
+# Needs the enespazar.com zone on the same Cloudflare account;
+# Cloudflare creates the DNS record and certificate on first deploy.
+[[routes]]
+pattern = "yakamoz.enespazar.com"
+custom_domain = true

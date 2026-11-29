@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="256" height="256" role="img" aria-label="Yakamoz logo">
+  <title>Yakamoz</title>
+  <!-- "Ay Kaydırıcı": a crescent moon above a brightness slider. Same drawing as src/logo.rs. -->
+  <defs>
+    <linearGradient id="night" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#22304A"/>
+      <stop offset="1" stop-color="#0B1019"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FCEBB0"/>
+      <stop offset="1" stop-color="#E8AE48"/>
+    </linearGradient>
+    <linearGradient id="gold-h" x1="20" y1="0" x2="60" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#E8AE48"/>
+      <stop offset="1" stop-color="#FCEBB0"/>
+    </linearGradient>
+  </defs>
+  <rect width="100" height="100" rx="22.5" fill="url(#night)"/>
+  <path d="M71.03 46.47 A22 22 0 1 1 45.77 18.41 A19 19 0 0 0 71.03 46.47 Z"
+        fill="url(#gold)" transform="translate(50 33) scale(0.8) translate(-50 -40)"/>
+  <path d="M20 74 H80" fill="none" stroke="#2C3650" stroke-width="7" stroke-linecap="round"/>
+  <path d="M20 74 H60" fill="none" stroke="url(#gold-h)" stroke-width="7" stroke-linecap="round"/>
+  <circle cx="60" cy="74" r="9.5" fill="#000" fill-opacity="0.35"/>
+  <circle cx="60" cy="73" r="8.5" fill="#fff"/>
+</svg>

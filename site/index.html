@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yakamoz — brightness for every monitor, from your tray</title>
+<meta name="description" content="Yakamoz is a tiny, private tray app that controls the brightness of every monitor — built-in and external — on macOS, Windows and Linux. Native, written in Rust, collects nothing.">
+<meta name="theme-color" content="#0b1019">
+<link rel="canonical" href="https://yakamoz.enespazar.com/">
+<link rel="alternate" hreflang="en" href="https://yakamoz.enespazar.com/">
+<link rel="alternate" hreflang="tr" href="https://yakamoz.enespazar.com/tr/">
+<link rel="alternate" hreflang="x-default" href="https://yakamoz.enespazar.com/">
+<link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Yakamoz">
+<meta property="og:title" content="Yakamoz — brightness for every monitor">
+<meta property="og:description" content="A tiny, private tray app for macOS, Windows and Linux. One slider per display. No telemetry, no network code.">
+<meta property="og:url" content="https://yakamoz.enespazar.com/">
+<meta property="og:image" content="https://yakamoz.enespazar.com/assets/screenshot-en.png">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="tr_TR">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="/assets/site.css">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Yakamoz","applicationCategory":"UtilitiesApplication","operatingSystem":"macOS, Windows, Linux","description":"A tiny, private tray app to control the brightness of every monitor.","url":"https://yakamoz.enespazar.com/","downloadUrl":"https://github.com/EnsPzr/yakamoz/releases/latest","license":"https://opensource.org/licenses/MIT","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"image":"https://yakamoz.enespazar.com/assets/logo.svg"}
+</script>
+<script src="/assets/site.js" defer></script>
+</head>
+<body>
+<svg class="sprite" width="0" height="0" aria-hidden="true">
+  <defs>
+    <symbol id="i-sliders" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></symbol>
+    <symbol id="i-pointer" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4l7.07 17 2.51-7.39L21 11.07z"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="13" height="9" rx="1.5"/><rect x="9" y="12" width="13" height="9" rx="1.5"/><path d="M8.5 12v3M15.5 9V6"/></symbol>
+    <symbol id="i-keyboard" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 9h0M10 9h0M14 9h0M18 9h0M6 13h0M10 13h0M14 13h0M18 13h0M7 16h10"/></symbol>
+    <symbol id="i-plug" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2v6M15 2v6M6 8h12v4a6 6 0 0 1-12 0zM12 18v4"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/></symbol>
+    <symbol id="i-feather" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.24 12.24a6 6 0 0 0-8.49-8.49L5 10.5V19h8.5z"/><path d="M16 8L2 22M17.5 15H9"/></symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></symbol>
+    <symbol id="i-power" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18.36 6.64a9 9 0 1 1-12.73 0M12 2v10"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></symbol>
+    <symbol id="i-terminal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M6 9l3 3-3 3M12 15h6"/></symbol>
+    <symbol id="i-github" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.38-5.26 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5z"/></symbol>
+    <symbol id="i-apple" viewBox="0 0 24 24" fill="currentColor"><path d="M16.37 12.6c-.02-2.3 1.88-3.4 1.96-3.46-1.07-1.56-2.73-1.77-3.32-1.8-1.41-.14-2.76.83-3.47.83-.72 0-1.82-.81-2.99-.79-1.54.02-2.96.9-3.75 2.27-1.6 2.78-.41 6.89 1.15 9.14.76 1.1 1.67 2.34 2.86 2.3 1.15-.05 1.58-.74 2.97-.74 1.38 0 1.77.74 2.98.72 1.23-.02 2.01-1.12 2.76-2.23.87-1.28 1.23-2.52 1.25-2.58-.03-.01-2.39-.92-2.4-3.66zM14.1 5.86c.63-.77 1.06-1.83.94-2.89-.91.04-2.01.61-2.67 1.37-.58.67-1.09 1.75-.96 2.79 1.02.08 2.06-.52 2.69-1.27z"/></symbol>
+    <symbol id="i-windows" viewBox="0 0 24 24" fill="currentColor"><path d="M3 5.5l7.5-1v7H3zM11.5 4.4L21 3v8.5h-9.5zM3 12.5h7.5v7L3 18.5zM11.5 12.5H21V21l-9.5-1.4z"/></symbol>
+  </defs>
+</svg>
+
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="/" aria-label="Yakamoz home"><img src="/assets/logo.svg" alt="" width="32" height="32">Yakamoz</a>
+    <nav class="nav" aria-label="Main">
+      <a class="hide-s" href="#features">Features</a>
+      <a class="hide-s" href="#privacy">Privacy</a>
+      <a class="hide-s" href="#download">Download</a>
+      <a href="https://github.com/EnsPzr/yakamoz" aria-label="Source code on GitHub"><svg aria-hidden="true"><use href="#i-github"/></svg><span class="hide-s">GitHub</span></a>
+      <a class="lang" href="/tr/" hreflang="tr" lang="tr" aria-label="Türkçe sürüm">TR</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="sky" aria-hidden="true"></div>
+    <div class="moon" aria-hidden="true"></div>
+    <div class="wrap hero-grid">
+      <div>
+        <p class="eyebrow"><span class="dot" aria-hidden="true"></span>Free &amp; open source · MIT</p>
+        <h1 id="hero-title">Every monitor’s brightness, <em>one click away.</em></h1>
+        <p class="lede">Yakamoz lives in your menu bar or system tray. Click it for a slider per display — the laptop panel and every external monitor.</p>
+        <div class="cta-row">
+          <a class="btn btn-gold" href="#download"><svg aria-hidden="true"><use href="#i-download"/></svg><span data-download-label data-template="Download for {os}">Download</span></a>
+          <a class="btn btn-ghost" href="https://github.com/EnsPzr/yakamoz"><svg aria-hidden="true"><use href="#i-github"/></svg>Source code</a>
+        </div>
+        <ul class="meta">
+          <li><svg aria-hidden="true"><use href="#i-check"/></svg>macOS · Windows · Linux</li>
+          <li><svg aria-hidden="true"><use href="#i-check"/></svg>Written in Rust</li>
+          <li><svg aria-hidden="true"><use href="#i-check"/></svg>Collects nothing</li>
+        </ul>
+      </div>
+      <div class="shot">
+        <picture>
+          <source srcset="/assets/screenshot-en.webp" type="image/webp">
+          <img src="/assets/screenshot-en.png" width="320" height="346" alt="The Yakamoz panel: a brightness slider for the built-in display, one for an external monitor, and an All displays slider." fetchpriority="high">
+        </picture>
+        <div class="try">
+          <label for="demo-brightness"><span>Try it — drag or scroll</span><output id="demo-value" for="demo-brightness">70%</output></label>
+          <input id="demo-brightness" type="range" min="0" max="100" step="1" value="70">
+        </div>
+      </div>
+    </div>
+    <div class="sea" aria-hidden="true"><div class="glints"></div><div class="glints b"></div></div>
+  </section>
+
+  <section class="word" aria-label="About the name">
+    <div class="wrap reveal">
+      <p class="term" lang="tr">yakamoz</p>
+      <p class="ipa">/ja.ka.moz/ · noun · Turkish</p>
+      <blockquote>The shimmer of moonlight on the sea at night.</blockquote>
+      <small>Often called one of the most beautiful untranslatable words.</small>
+    </div>
+  </section>
+
+  <section class="section" id="features" aria-labelledby="features-title">
+    <div class="wrap">
+      <p class="kicker">Features</p>
+      <h2 id="features-title">Small on purpose. Complete where it counts.</h2>
+      <p class="intro">No Electron, no web view — a single native binary that does one thing well.</p>
+      <div class="grid">
+        <article class="card reveal"><div class="icon"><svg aria-hidden="true"><use href="#i-sliders"/></svg></div><h3>A slider per display</h3><p>Drag it, click anywhere on it, or scroll the wheel or trackpad over it — 2 % per notch.</p></article>
+        <article class="card reveal"><div class="icon"><svg aria-hidden="true"><use href="#i-pointer"/></svg></div><h3>See before you click</h3><p>Hovering shows the exact percentage under the pointer; while dragging, the bubble rides on the knob.</p></article>
+        <article class="card reveal"><div class="icon"><svg aria-hidden="true"><use href="#i-layers"/></svg></div><h3>All at once</h3><p>The <em>All displays</em> slider sets every screen together.</p></article>
+        <article class="card reveal"><div class="icon"><svg aria-hidden="true"><use href="#i-keyboard"/></svg></div><h3>Keys follow your mouse</h3><p>Brightness keys change the display under the pointer, with a small on-screen indicator.</p></article>
+        <article class="card reveal"><div class="icon"><svg aria-hidden="true"><use href="#i-plug"/></svg></div><h3>Hot-plug aware</h3><p>Plug in or remove a monitor and its slider appears or disappears within seconds. No restart.</p></article>
+        <article class="card reveal"><div class="icon"><svg aria-hidden="true"><use href="#i-refresh"/></svg></div><h3>Reads real values</h3><p>Re-read every time the panel opens, so changes made with the monitor’s own buttons show up.</p></article>
+        <article class="card reveal"><div class="icon"><svg aria-hidden="true"><use href="#i-feather"/></svg></div><h3>Native on each OS</h3><p>DisplayServices, Windows brightness APIs, logind backlight and DDC/CI for external monitors.</p></article>
+        <article class="card reveal"><div class="icon"><svg aria-hidden="true"><use href="#i-power"/></svg></div><h3>Start at login</h3><p>Optional, using each operating system’s own mechanism. Right-click the icon for settings.</p></article>
+        <article class="card reveal"><div class="icon"><svg aria-hidden="true"><use href="#i-globe"/></svg></div><h3>35 languages</h3><p>Follows your OS language automatically, from English and Türkçe to Қазақ тілі.</p></article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section alt" id="privacy" aria-labelledby="privacy-title">
+    <div class="wrap privacy">
+      <div class="promise reveal">
+        <p class="kicker">Privacy</p>
+        <h2 id="privacy-title" class="big">No network code. At all.</h2>
+        <p>Yakamoz doesn’t even link an HTTP library — a CI check fails the build if one ever enters the dependency tree, on any platform.</p>
+        <ul>
+          <li><svg aria-hidden="true"><use href="#i-check"/></svg>No telemetry or analytics</li>
+          <li><svg aria-hidden="true"><use href="#i-check"/></svg>No crash reporting</li>
+          <li><svg aria-hidden="true"><use href="#i-check"/></svg>No update checks</li>
+          <li><svg aria-hidden="true"><use href="#i-check"/></svg>No config files, no logs on disk</li>
+        </ul>
+      </div>
+      <div class="reveal">
+        <h3>The only things it touches on your machine</h3>
+        <p class="intro tight">And this website? Static files, no cookies, no trackers.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th scope="col">What</th><th scope="col">Why</th></tr></thead>
+            <tbody>
+              <tr><td>Your displays</td><td>DDC/CI and the OS backlight API, to read and set brightness</td></tr>
+              <tr><td>A login item</td><td>Only if you enable <strong>Start at login</strong></td></tr>
+              <tr><td>Accessibility (macOS)</td><td>Only to catch the brightness keys; every other key passes through untouched and nothing is recorded</td></tr>
+              <tr><td>Your browser</td><td>Only when you click <strong>Source code</strong> in the menu</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="keyboard" aria-labelledby="keyboard-title">
+    <div class="wrap">
+      <p class="kicker">Keyboard</p>
+      <h2 id="keyboard-title">The display under your mouse, 5 % per press.</h2>
+      <p class="intro">A slightly translucent indicator with the new percentage appears near the bottom of that display.</p>
+      <div class="table-wrap reveal">
+        <table>
+          <thead><tr><th scope="col">Platform</th><th scope="col">Keys</th><th scope="col">Notes</th></tr></thead>
+          <tbody>
+            <tr><td>macOS</td><td>Brightness keys · <kbd>⇧</kbd> <kbd>⌥</kbd> for 1 % steps</td><td>Needs the Accessibility permission once — the panel offers <strong>Click to allow</strong>.</td></tr>
+            <tr><td>Windows</td><td><kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>PgUp</kbd> / <kbd>PgDn</kbd></td><td>Laptop brightness keys are handled by firmware and never reach apps.</td></tr>
+            <tr><td>Linux</td><td><kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>PgUp</kbd> / <kbd>PgDn</kbd></td><td>Works on X11. Wayland doesn’t allow global shortcuts.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="section alt" id="download" aria-labelledby="download-title">
+    <div class="wrap">
+      <p class="kicker">Download</p>
+      <h2 id="download-title">Pick your platform.</h2>
+      <p class="intro">External monitors need DDC/CI — almost all support it; on some it must be enabled in the monitor’s on-screen menu.</p>
+      <div class="platforms">
+        <article class="card platform reveal" data-os="macos" data-name="macOS">
+          <div class="head"><svg aria-hidden="true"><use href="#i-apple"/></svg><h3>macOS</h3><span class="you">Your system</span></div>
+          <p class="file">yakamoz-&lt;version&gt;-macos-universal.dmg</p>
+          <p>Apple Silicon and Intel. Open the .dmg and drag Yakamoz into Applications.</p>
+          <details><summary>First launch</summary><p>The build isn’t notarized yet: right-click the app → <strong>Open</strong>, or run:</p><pre><code>xattr -dr com.apple.quarantine /Applications/Yakamoz.app</code></pre></details>
+          <a class="btn btn-gold" href="https://github.com/EnsPzr/yakamoz/releases/latest"><svg aria-hidden="true"><use href="#i-download"/></svg>Download .dmg</a>
+        </article>
+        <article class="card platform reveal" data-os="windows" data-name="Windows">
+          <div class="head"><svg aria-hidden="true"><use href="#i-windows"/></svg><h3>Windows</h3><span class="you">Your system</span></div>
+          <p class="file">yakamoz-&lt;version&gt;-windows-x64.exe</p>
+          <p>Windows 10 and 11 (x64). A single portable file, nothing to install.</p>
+          <details><summary>SmartScreen warning?</summary><p>The binary isn’t code-signed yet. Choose <strong>More info → Run anyway</strong>.</p></details>
+          <a class="btn btn-gold" href="https://github.com/EnsPzr/yakamoz/releases/latest"><svg aria-hidden="true"><use href="#i-download"/></svg>Download .exe</a>
+        </article>
+        <article class="card platform reveal" data-os="linux" data-name="Linux">
+          <div class="head"><svg aria-hidden="true"><use href="#i-terminal"/></svg><h3>Linux</h3><span class="you">Your system</span></div>
+          <p class="file">yakamoz-&lt;version&gt;-linux-x64(.tar.gz)</p>
+          <p>Needs GTK 3 and an AppIndicator library. On GNOME, enable the AppIndicator extension.</p>
+          <details><summary>External monitors (i2c)</summary><pre><code>sudo cp 60-yakamoz-i2c.rules /etc/udev/rules.d/
+sudo groupadd --system i2c 2&gt;/dev/null
+sudo usermod -aG i2c "$USER"
+echo i2c-dev | sudo tee /etc/modules-load.d/i2c-dev.conf
+sudo modprobe i2c-dev &amp;&amp; sudo udevadm trigger</code></pre><p>Then log out and back in.</p></details>
+          <a class="btn btn-gold" href="https://github.com/EnsPzr/yakamoz/releases/latest"><svg aria-hidden="true"><use href="#i-download"/></svg>Download for Linux</a>
+        </article>
+      </div>
+      <p class="note">Prefer to build it yourself? <code>git clone https://github.com/EnsPzr/yakamoz &amp;&amp; cargo build --release</code> (Rust 1.92+)</p>
+    </div>
+  </section>
+
+  <section class="section" id="languages" aria-labelledby="languages-title">
+    <div class="wrap">
+      <p class="kicker">Languages</p>
+      <h2 id="languages-title">Speaks 35 languages.</h2>
+      <p class="intro">Picks the one your operating system uses. Corrections and new languages are very welcome.</p>
+      <ul class="langs reveal">
+        <li lang="en">English</li><li lang="tr">Türkçe</li><li lang="az">Azərbaycan dili</li><li lang="de">Deutsch</li><li lang="fr">Français</li><li lang="es">Español</li><li lang="pt">Português</li><li lang="it">Italiano</li><li lang="ca">Català</li><li lang="ro">Română</li><li lang="nl">Nederlands</li><li lang="sv">Svenska</li><li lang="da">Dansk</li><li lang="nb">Norsk bokmål</li><li lang="fi">Suomi</li><li lang="et">Eesti</li><li lang="lv">Latviešu</li><li lang="lt">Lietuvių</li><li lang="pl">Polski</li><li lang="cs">Čeština</li><li lang="sk">Slovenčina</li><li lang="hu">Magyar</li><li lang="sl">Slovenščina</li><li lang="hr">Hrvatski</li><li lang="sr-Latn">Srpski</li><li lang="uz">Oʻzbekcha</li><li lang="id">Bahasa Indonesia</li><li lang="ms">Bahasa Melayu</li><li lang="vi">Tiếng Việt</li><li lang="ru">Русский</li><li lang="uk">Українська</li><li lang="bg">Български</li><li lang="sr">Српски</li><li lang="kk">Қазақ тілі</li><li lang="el">Ελληνικά</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="final" aria-labelledby="final-title">
+    <div class="sky dim" aria-hidden="true"></div>
+    <div class="wrap reveal">
+      <img class="logo" src="/assets/logo.svg" alt="" width="88" height="88">
+      <h2 id="final-title">Bring a little moonlight to your desk.</h2>
+      <p class="intro">Free, open source and private. Reports about monitors that don’t work are especially useful.</p>
+      <div class="cta-row">
+        <a class="btn btn-gold" href="#download"><svg aria-hidden="true"><use href="#i-download"/></svg>Download Yakamoz</a>
+        <a class="btn btn-ghost" href="https://github.com/EnsPzr/yakamoz/issues"><svg aria-hidden="true"><use href="#i-github"/></svg>Report an issue</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <span>Made in Türkiye <svg class="flag" viewBox="0 0 30 20" role="img" aria-label="Turkish flag"><rect width="30" height="20" fill="#E30A17"/><circle cx="10" cy="10" r="5" fill="#fff"/><circle cx="11.25" cy="10" r="4" fill="#E30A17"/><polygon fill="#fff" points="13.40,10.00 15.09,9.41 15.13,7.62 16.21,9.05 17.92,8.53 16.90,10.00 17.92,11.47 16.21,10.95 15.13,12.38 15.09,10.59"/></svg> · MIT License</span>
+    <nav aria-label="Footer">
+      <a href="https://github.com/EnsPzr/yakamoz">GitHub</a>
+      <a href="https://github.com/EnsPzr/yakamoz/releases">Releases</a>
+      <a href="https://github.com/EnsPzr/yakamoz/blob/main/LICENSE">License</a>
+      <a href="/tr/" hreflang="tr" lang="tr">Türkçe</a>
+    </nav>
+    <p class="disclaimer">Yakamoz is provided “as is”, without warranty of any kind. It sends DDC/CI commands to your monitors and calls your OS brightness APIs; use it at your own risk. See the <a href="https://github.com/EnsPzr/yakamoz#disclaimer">full disclaimer</a>.</p>
+  </div>
+</footer>
+</body>
+</html>
