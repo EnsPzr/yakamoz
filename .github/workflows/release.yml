@@ -6,7 +6,7 @@ name: Release
 #   2. git tag v0.1.0 && git push origin v0.1.0
 # It first runs every check (checks.yml), then builds:
 #   - macOS:   yakamoz-<version>-macos-universal.dmg   (Apple Silicon + Intel)
-#   - Windows: yakamoz-<version>-windows-x64.exe       (icon embedded)
+#   - Windows: Yakamoz.exe                             (icon and version info embedded)
 #   - Linux:   yakamoz-<version>-linux-x64              (plain executable)
 #              yakamoz-<version>-linux-x64.tar.gz       (executable + .desktop, icon, udev rule)
 # Tag pushes attach them to a GitHub release; manual runs keep them as workflow artifacts.
@@ -67,7 +67,8 @@ jobs:
         run: |
           cargo build --locked --release --target ${{ matrix.target }}
           mkdir -p dist
-          cp target/${{ matrix.target }}/release/yakamoz.exe "dist/yakamoz-${{ steps.v.outputs.version }}-windows-x64.exe"
+          # Named plainly: Windows shows the file name in SmartScreen, Explorer and the tray settings.
+          cp target/${{ matrix.target }}/release/yakamoz.exe dist/Yakamoz.exe
 
       - name: Build Linux executable
         if: matrix.kind == 'linux'

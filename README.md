@@ -112,7 +112,7 @@ Download the latest build from [Releases](https://github.com/EnsPzr/yakamoz/rele
 | Platform | File |
 |---|---|
 | macOS (Apple Silicon + Intel) | `yakamoz-<version>-macos-universal.dmg` |
-| Windows 10/11 (x64) | `yakamoz-<version>-windows-x64.exe` |
+| Windows 10/11 (x64) | `Yakamoz.exe` |
 | Linux (x64) | `yakamoz-<version>-linux-x64` (executable) or `…-linux-x64.tar.gz` (with desktop entry and icon) |
 
 ### macOS
@@ -126,7 +126,7 @@ xattr -dr com.apple.quarantine /Applications/Yakamoz.app
 
 ### Windows
 
-Run `yakamoz-<version>-windows-x64.exe`: it is a single portable file, nothing to install.
+Run `Yakamoz.exe`: it is a single portable file, nothing to install.
 Windows SmartScreen may warn because the binary is not code-signed yet →
 **More info → Run anyway**.
 

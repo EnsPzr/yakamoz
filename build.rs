@@ -15,11 +15,19 @@ fn main() {
         let mut res = winresource::WindowsResource::new();
         // ASCII only: the resource compiler is picky about code pages.
         res.set_icon(&icon.to_string_lossy())
+            // Windows shows FileDescription as the app's name (Task Manager, the
+            // notification area settings, Startup apps), so it is just the name.
             .set("ProductName", "Yakamoz")
-            .set("FileDescription", "Yakamoz - display brightness")
+            .set("FileDescription", "Yakamoz")
+            .set("InternalName", "Yakamoz")
+            .set("OriginalFilename", "Yakamoz.exe")
             .set("LegalCopyright", "MIT License, the Yakamoz contributors");
-        // A missing icon must not block the build: warn and ship the exe without it.
+        // Locally a missing resource compiler only warns; release builds (CI) must not
+        // ship an exe without its icon and name.
         if let Err(e) = res.compile() {
+            if std::env::var_os("CI").is_some() {
+                panic!("could not embed the Windows icon and version info: {e}");
+            }
             println!("cargo:warning=could not embed the Windows icon: {e}");
         }
     }

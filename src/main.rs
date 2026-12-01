@@ -197,6 +197,12 @@ fn main() {
             return println!("wrote {out}");
         }
         #[cfg(feature = "preview")]
+        Some("--preview-tray") => {
+            let out = args.get(1).map_or("yakamoz-tray.png", String::as_str);
+            preview_tray(out);
+            return println!("wrote {out}");
+        }
+        #[cfg(feature = "preview")]
         Some("--export-icons") => {
             let dir = args.get(1).map_or("assets/icons", String::as_str);
             if let Err(e) = logo::export_icons(std::path::Path::new(dir)) {
@@ -246,6 +252,7 @@ fn run_tray() {
     let mut menu: Option<TrayMenu> = None;
     let mut panel: Option<Popup> = None;
     let mut monitors: MonitorSignature = Vec::new();
+    let mut tray_light = icon::light_taskbar();
     let mut next_poll = Instant::now() + MONITOR_POLL;
     let mut pending_rescans: Vec<Instant> = Vec::new();
     let mut osd: Option<Osd> = None;
@@ -261,6 +268,14 @@ fn run_tray() {
         let now = Instant::now();
         if now >= next_poll {
             next_poll = now + MONITOR_POLL;
+            // Windows: follow the taskbar switching between light and dark.
+            let light = icon::light_taskbar();
+            if light != tray_light {
+                tray_light = light;
+                if let Some(tray) = &tray {
+                    let _ = tray.set_icon(Some(tray_image()));
+                }
+            }
             let sig = monitor_signature(target);
             if sig != monitors {
                 log::info!("monitor configuration changed; re-scanning displays");
@@ -455,11 +470,16 @@ fn request_keys_permission() {
     keys::request_permission();
 }
 
-fn build_tray(t: &i18n::Strings, menu: &TrayMenu) -> tray_icon::Result<TrayIcon> {
+/// The tray icon image at the size and in the colours the current taskbar wants.
+fn tray_image() -> Icon {
     // macOS menu bar icons are monochrome "template" images that adapt to light/dark mode.
     let template = cfg!(target_os = "macos");
-    let size = 64;
-    let icon = Icon::from_rgba(icon::rgba(size, template), size, size).expect("valid icon");
+    let size = icon::tray_size();
+    Icon::from_rgba(icon::rgba(size, template), size, size).expect("valid icon")
+}
+
+fn build_tray(t: &i18n::Strings, menu: &TrayMenu) -> tray_icon::Result<TrayIcon> {
+    let icon = tray_image();
     // `with_icon_templated` only exists on macOS.
     #[cfg(target_os = "macos")]
     let builder = TrayIconBuilder::new().with_icon_templated(icon);
@@ -568,4 +588,47 @@ fn print_help() {
          right-click it for settings. Set RUST_LOG=info for diagnostic output.",
         env!("CARGO_PKG_VERSION")
     );
+}
+
+/// Developer aid: the tray icon at 16/20/24/32 px on a dark and a light taskbar, magnified
+/// 6× without smoothing so every pixel shows.
+#[cfg(feature = "preview")]
+fn preview_tray(out: &str) {
+    use tiny_skia::{Color, FilterQuality, Pixmap, PixmapPaint, Transform};
+    const ZOOM: f32 = 6.0;
+    let sizes = [16u32, 20, 24, 32];
+    let cell = 40.0 * ZOOM;
+    let mut pm =
+        Pixmap::new((cell * sizes.len() as f32) as u32, (cell * 2.0) as u32).expect("pixmap");
+    for (row, light) in [false, true].into_iter().enumerate() {
+        let bg = if light {
+            Color::from_rgba8(0xF3, 0xF3, 0xF3, 255)
+        } else {
+            Color::from_rgba8(0x1C, 0x1C, 0x1C, 255)
+        };
+        let band = tiny_skia::Rect::from_xywh(0.0, row as f32 * cell, pm.width() as f32, cell)
+            .expect("rect");
+        let mut paint = tiny_skia::Paint::default();
+        paint.set_color(bg);
+        pm.fill_rect(band, &paint, Transform::identity(), None);
+        for (col, &size) in sizes.iter().enumerate() {
+            let mut icon = Pixmap::new(size, size).expect("pixmap");
+            logo::draw_tray(&mut icon, 0.0, 0.0, size as f32, light);
+            let x = col as f32 * cell + (cell - size as f32 * ZOOM) / 2.0;
+            let y = row as f32 * cell + (cell - size as f32 * ZOOM) / 2.0;
+            let p = PixmapPaint {
+                quality: FilterQuality::Nearest,
+                ..PixmapPaint::default()
+            };
+            pm.draw_pixmap(
+                0,
+                0,
+                icon.as_ref(),
+                &p,
+                Transform::from_row(ZOOM, 0.0, 0.0, ZOOM, x, y),
+                None,
+            );
+        }
+    }
+    pm.save_png(out).expect("write png");
 }

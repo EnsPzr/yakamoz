@@ -115,7 +115,7 @@ En son sürümü [Releases](https://github.com/EnsPzr/yakamoz/releases) sayfası
 | Platform | Dosya |
 |---|---|
 | macOS (Apple Silicon + Intel) | `yakamoz-<sürüm>-macos-universal.dmg` |
-| Windows 10/11 (x64) | `yakamoz-<sürüm>-windows-x64.exe` |
+| Windows 10/11 (x64) | `Yakamoz.exe` |
 | Linux (x64) | `yakamoz-<sürüm>-linux-x64` (çalıştırılabilir dosya) ya da `…-linux-x64.tar.gz` (masaüstü kısayolu ve ikonla) |
 
 ### macOS
@@ -129,7 +129,7 @@ xattr -dr com.apple.quarantine /Applications/Yakamoz.app
 
 ### Windows
 
-`yakamoz-<sürüm>-windows-x64.exe` dosyasını çalıştır. Tek parça, taşınabilir bir dosya,
+`Yakamoz.exe` dosyasını çalıştır. Tek parça, taşınabilir bir dosya,
 kurulum gerekmez. Dosya henüz imzalı olmadığı için SmartScreen uyarı verebilir:
 **Ek bilgi → Yine de çalıştır**.
 

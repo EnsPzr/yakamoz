@@ -100,6 +100,64 @@ pub fn draw_template(pm: &mut Pixmap, x: f32, y: f32, size: f32, color: Color) {
     }
 }
 
+/// The full-colour tray mark for Windows and Linux: the crescent and slider fill the
+/// whole square (no background tile), so the icon stays legible at 16–24 px.
+/// `light` picks deeper tones for light taskbars and panels.
+pub fn draw_tray(pm: &mut Pixmap, x: f32, y: f32, size: f32, light: bool) {
+    let tf = Transform::from_translate(x, y).pre_scale(size / 100.0, size / 100.0);
+    let (top, bottom) = if light {
+        (rgb(0xE3, 0xA1, 0x36), rgb(0xA8, 0x68, 0x12))
+    } else {
+        (GOLD_LIGHT, GOLD_DEEP)
+    };
+    let track = if light {
+        rgba(0, 0, 0, 60)
+    } else {
+        rgba(255, 255, 255, 70)
+    };
+
+    // Crescent: the design-space crescent (x 28..72, y 18..62) scaled up to the top 60 %.
+    crescent(
+        pm,
+        tf.pre_translate(50.0, 30.0)
+            .pre_scale(1.3, 1.3)
+            .pre_translate(-50.0, -40.0),
+        &paint(vertical(top, bottom, 4.0, 58.0)),
+    );
+
+    stroke_line(
+        pm,
+        tf,
+        9.0,
+        83.0,
+        91.0,
+        &paint(Shader::SolidColor(track)),
+        11.0,
+    );
+    stroke_line(
+        pm,
+        tf,
+        9.0,
+        83.0,
+        60.0,
+        &paint(Shader::SolidColor(bottom)),
+        13.0,
+    );
+    circle(
+        pm,
+        tf,
+        62.0,
+        83.0,
+        14.5,
+        if light {
+            rgba(0, 0, 0, 150)
+        } else {
+            rgba(0, 0, 0, 110)
+        },
+    );
+    circle(pm, tf, 62.0, 83.0, 12.0, KNOB);
+}
+
 /// Crescent in design space: the disc (50,40) r22 minus the disc (60,31) r19.
 ///
 /// tiny-skia has no boolean path ops, so the outer disc is filled through a mask that
